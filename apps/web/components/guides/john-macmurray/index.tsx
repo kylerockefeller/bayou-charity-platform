@@ -103,8 +103,11 @@ export default function JohnMacMurrayGuide() {
               <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
                 His approach, in his own words: &ldquo;put people on fish, take care of the water, and let the experience speak for itself.&rdquo;
               </p>
-              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed">
+              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
                 That is the conservation at the heart of a day with him. The marsh is not scenery behind the cast. Taking care of the water is part of the fishing.
+              </p>
+              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed">
+                John has inspired me to get informed about conservation.
               </p>
             </div>
 
