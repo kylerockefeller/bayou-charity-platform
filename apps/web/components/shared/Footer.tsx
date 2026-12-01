@@ -23,6 +23,7 @@ const NAV_LINKS = [
   { href: '/gallery',   label: 'Gallery'    },
   { href: '/innisfree', label: 'INNISFREE'  },
   { href: '/volunteer', label: 'Volunteer'  },
+  { href: '/conservation', label: 'Conservation' },
   { href: '/donate',    label: 'Donate'     },
   { href: '/shop',      label: 'Shop'       },
   { href: '/members',   label: 'Members'    },

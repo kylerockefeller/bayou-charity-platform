@@ -107,6 +107,15 @@ export default function About() {
                 I finally became a good mechanic and did some work I was really proud of. However,
                 the most important work was making friends and building relationships.
               </p>
+              <p>
+                Taking care of the water is part of who we are. Read how Bayou Charity&apos;s Fishing Club thinks about conservation, the freeze, the new limits, and why we keep only what we eat.
+              </p>
+              <Link
+                href="/conservation"
+                className="inline-block font-sans text-sm font-semibold text-amber hover:underline"
+              >
+                Read more
+              </Link>
 
               {/* Contact chips */}
               <div className="flex flex-col sm:flex-row gap-3 pt-2">

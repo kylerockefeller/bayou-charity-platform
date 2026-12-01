@@ -205,7 +205,7 @@ const SERVICES = [
     title: 'Members',
     icon: '🤝',
     description:
-      'BFF members can access boats, attend events, get discounts on charters, and support our community.',
+      'Bayou Charity members can access boats, attend events, get discounts on charters, and support our community.',
     href: '/members',
     cta: 'Join the Club',
   },
@@ -221,7 +221,7 @@ const SERVICES = [
     title: 'Boating Experiences',
     icon: '⛵',
     description:
-      'Love boats? Learn what it takes to keep our fleet running and help us grow the BFF family.',
+      'Love boats? Learn what it takes to keep our fleet running and help us grow the Bayou Charity family.',
     href: '/boats',
     cta: 'See the Fleet',
   },
@@ -237,7 +237,7 @@ const SERVICES = [
     title: 'Donate',
     icon: '❤️',
     description:
-      'Support Bayou Family Fishing or one of our partner local businesses with a direct contribution.',
+      'Support Bayou Charity or one of our partner local businesses with a direct contribution.',
     href: '/donate',
     cta: 'Support Us',
   },
@@ -347,19 +347,19 @@ function InnisfreTeaser() {
             style={{ fontFamily: "'Lora', serif" }}
           >
             INNISFREE is our newly acquired piece of Louisiana marshland — and we need your
-            hands to help build it into a community hub for fishing, camping, and cultural preservation.
+            hands to help build it into a community hub for fishing, camping, and cultural preservation. Phase one is underway.
           </p>
         </FadeIn>
         <FadeIn delay={0.35}>
           <Link
-            href="/innisfree"
-            className="inline-block px-8 py-3 rounded-full font-semibold text-white transition-all duration-200 hover:scale-105 bg-amber"
+            href="/volunteer"
+            className="inline-block max-w-full whitespace-normal px-8 py-3 rounded-full font-semibold text-white leading-snug transition-all duration-200 hover:scale-105 bg-amber"
             style={{
               fontFamily: "'Lora', serif",
               boxShadow: '0 0 28px rgba(232,146,58,0.45)',
             }}
           >
-            See INNISFREE →
+            Phase one is underway. Click here to follow or join our efforts.
           </Link>
         </FadeIn>
       </div>
@@ -430,6 +430,40 @@ function WhoWeAre() {
   )
 }
 
+// ─── Conservation teaser ──────────────────────────────────────────────────────
+
+function ConservationTeaser() {
+  return (
+    <section id="conservation-teaser" className="pb-20 md:pb-28">
+      <div className="max-w-3xl mx-auto px-6">
+        <FadeIn>
+          <div className="glass-card p-8 md:p-10 text-center">
+            <h2
+              className="text-2xl md:text-3xl font-bold text-green-deep dark:text-cream mb-4"
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              Taking Care of the Water
+            </h2>
+            <p
+              className="text-text-dark dark:text-cream/80 leading-relaxed mb-6"
+              style={{ fontFamily: "'Lora', serif" }}
+            >
+              Taking care of the water is part of who we are. Read how Bayou Charity&apos;s Fishing Club thinks about conservation, the freeze, the new limits, and why we keep only what we eat.
+            </p>
+            <Link
+              href="/conservation"
+              className="inline-block text-amber font-semibold hover:underline"
+              style={{ fontFamily: "'Lora', serif" }}
+            >
+              Read more
+            </Link>
+          </div>
+        </FadeIn>
+      </div>
+    </section>
+  )
+}
+
 // ─── Root export ──────────────────────────────────────────────────────────────
 
 export default function Home() {
@@ -440,6 +474,7 @@ export default function Home() {
       <ServicesGrid />
       <InnisfreTeaser />
       <WhoWeAre />
+      <ConservationTeaser />
     </>
   )
 }
