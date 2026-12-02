@@ -81,7 +81,7 @@ export default function JohnMacMurrayGuide() {
       </div>
 
       {/* Same two-column shell as Donate: sticky card left, stacked cards right */}
-      <div className="container mx-auto px-4 max-w-6xl pb-20">
+      <div className="container mx-auto px-4 max-w-6xl pb-12">
         <div className="grid grid-cols-1 md:grid-cols-[420px_1fr] gap-12 mt-8" style={{ alignItems: 'start' }}>
 
           <div className="md:sticky md:top-28 self-start glass-card p-8">
@@ -222,12 +222,20 @@ export default function JohnMacMurrayGuide() {
               <h3 className="font-display text-xl text-green-deep dark:text-gold mb-4">Photos</h3>
               <div className="grid grid-cols-2 items-start gap-2">
                 <Image
+                  src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
+                  alt="Kyle and John McMurray holding a big redfish on a flats boat"
+                  width={2048}
+                  height={1536}
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  className="col-span-2 h-auto w-full rounded-lg"
+                />
+                <Image
                   src="/images/guides/john-macmurray/marsh-pelicans.jpg"
                   alt="White pelicans resting on a shell bar in the Louisiana marsh"
                   width={1600}
                   height={739}
-                  sizes="(max-width: 768px) 100vw, 560px"
-                  className="col-span-2 h-auto w-full rounded-lg"
+                  sizes="(max-width: 768px) 45vw, 280px"
+                  className="h-auto w-full rounded-lg"
                 />
                 <Image
                   src="/images/guides/john-macmurray/marsh-shoreline.jpg"
@@ -236,13 +244,6 @@ export default function JohnMacMurrayGuide() {
                   height={1600}
                   sizes="(max-width: 768px) 45vw, 280px"
                   className="h-auto w-full rounded-lg"
-                />
-                <GuideClip
-                  src="/images/guides/john-macmurray/flats-ride-loop.mp4"
-                  poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
-                  width={960}
-                  height={720}
-                  label="Kyle and John on the boat in the marsh"
                 />
               </div>
             </div>
@@ -267,6 +268,15 @@ export default function JohnMacMurrayGuide() {
 
           </div>
         </div>
+      </div>
+      <div className="mx-auto w-full max-w-3xl px-4 pb-20">
+        <GuideClip
+          src="/images/guides/john-macmurray/flats-ride-loop.mp4"
+          poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
+          width={960}
+          height={720}
+          label="Kyle and John on the boat in the marsh"
+        />
       </div>
     </section>
   );
