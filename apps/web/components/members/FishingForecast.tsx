@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { createClient } from '@bayou/supabase';
+import { isStagingHostname } from '@/lib/staging-host';
 import { chicagoToday, formatDayLabel } from '@/lib/fishing-forecast/dates';
 import { loadForecast, type ForecastResult } from '@/lib/fishing-forecast/load';
 import type { FishingDay, MemberDayPhoto } from '@/lib/fishing-forecast/types';
@@ -67,6 +69,7 @@ export default function FishingForecast() {
             <p className="font-serif text-sm text-text-dark dark:text-cream/85 mt-3">
               When you post a photo or share a catch, tell us what you saw on the water: wind, water clarity, tide, bait, and what was biting. Your report helps every member fish smarter.
             </p>
+            <AskGuideTeaser />
           </div>
         </div>
       </section>
@@ -289,6 +292,20 @@ function showTip(value: string): string {
 
 // Day-cell and note headings used to read "Fishing tip from Kyle". That
 // byline is a solunar-style day label, not a captain credit.
+function AskGuideTeaser() {
+  const [onStaging, setOnStaging] = useState(false);
+  useEffect(() => {
+    setOnStaging(isStagingHostname(window.location.hostname));
+  }, []);
+  if (!onStaging) return null;
+  return (
+    <p className="font-serif text-sm mt-3">
+      <Link href="/almanac/ask" className="text-amber font-semibold hover:underline">Ask the Bayou Guide</Link>
+      <span className="text-text-dark dark:text-cream/85"> — public questions about coastal fishing and Bayou Charity. No sign-in.</span>
+    </p>
+  );
+}
+
 function almanacHeading(value: string): string {
   const shown = showTip(value).trim();
   if (/^fishing tip from (kyle|ripp)\b\.?$/i.test(shown) || /^tip from (kyle|ripp)\b\.?$/i.test(shown)) {
