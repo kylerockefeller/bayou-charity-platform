@@ -202,16 +202,14 @@ export default function Footer() {
               Donate Now
             </Link>
 
-            {/* Same list as the donate page chips — data lives in lib/payments.ts
-                (this footer once linked a different PayPal URL than /donate).
-                Apple Cash has no web link, so it falls back to a mailto. */}
+            {/* Web payment links from lib/payments.ts, the same handles as /donate. */}
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
-              {PAYMENT_METHODS.map(({ label, handle, href }) => (
+              {PAYMENT_METHODS.filter((method): method is typeof method & { href: string } => method.href !== null).map(({ label, handle, href }) => (
                 <a
                   key={label}
-                  href={href ?? `mailto:${handle}`}
-                  target={href ? '_blank' : undefined}
-                  rel={href ? 'noopener noreferrer' : undefined}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-xs transition-colors duration-200"
                   style={{ fontFamily: "'Lora', serif", color: 'rgba(238,246,251,0.6)' }}
                   onMouseEnter={e => (e.currentTarget.style.color = 'rgba(238,246,251,0.85)')}
