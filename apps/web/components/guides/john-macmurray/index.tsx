@@ -210,9 +210,6 @@ export default function JohnMacMurrayGuide() {
 
             <div className="glass-card--dark p-8 rounded-xl">
               <h3 className="font-display text-xl text-gold mb-2">Our resident fly fishing guide</h3>
-              <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
-                When Bayou Charity talks about a fly rod, this is the guide we mean. Captain John MacMurray of Approach Angling Co. is our resident expert: a licensed guide and an FFI certified casting instructor, on the water in both seasons of his year.
-              </p>
               <p className="font-serif text-sm text-cream/95 leading-relaxed">
                 Fall and winter: Louisiana coastal marsh, redfish. April through September: Greater Yellowstone and Jackson Hole, Wyoming.
               </p>
