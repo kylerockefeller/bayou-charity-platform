@@ -68,14 +68,14 @@ export default function JohnMacMurrayGuide() {
           className="font-display text-5xl md:text-6xl text-white mb-4"
           style={{ textShadow: '0 2px 12px rgba(13,43,62,0.7)' }}
         >
-          Capt. John <em>MacMurray</em>
+          Captain John <em>MacMurray</em>
         </h1>
         <div className="w-16 h-0.5 bg-gold mx-auto mb-6" />
         <p
           className="font-serif text-cream/90 max-w-2xl mx-auto leading-relaxed text-lg"
           style={{ textShadow: '0 1px 6px rgba(13,43,62,0.6)' }}
         >
-          Capt. John MacMurray of Approach Angling Co. is Bayou Charity&apos;s resident fly
+          Captain John MacMurray of Approach Angling Co. is Bayou Charity&apos;s resident fly
           fishing guide. He is a licensed guide and an FFI certified casting instructor. In fall
           and winter he guides the Louisiana coastal marsh for redfish. From April through
           September he guides the Greater Yellowstone, out of Jackson Hole, Wyoming.
@@ -89,7 +89,7 @@ export default function JohnMacMurrayGuide() {
           <div className="md:sticky md:top-28 self-start glass-card p-8">
             <h2 className="font-display text-2xl text-gold mb-1">Approach Angling Co.</h2>
             <p className="font-serif text-sm text-text-mid dark:text-cream/70 mb-4 leading-relaxed">
-              Capt. John MacMurray. Licensed guide. FFI certified casting instructor.{' '}
+              Captain John MacMurray. Licensed guide. FFI certified casting instructor.{' '}
               <a
                 href="https://www.google.com/maps?cid=3054594774880952712"
                 target="_blank"
@@ -114,7 +114,7 @@ export default function JohnMacMurrayGuide() {
                 Casting &amp; fly fishing instruction
               </h3>
               <p className="font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed">
-                John is an FFI certified casting instructor. His Louisiana trips are built around personalized instruction, whether you&apos;re making your first saltwater fly cast or you&apos;re an experienced angler looking to chase your next trophy fish.
+                Captain John MacMurray is an FFI certified casting instructor. His Louisiana trips are built around personalized instruction, whether you&apos;re making your first saltwater fly cast or you&apos;re an experienced angler looking to chase your next trophy fish.
               </p>
               <p className="font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed mt-2">
                 Prime redfish season runs October through December. A 9/10-weight fly rod and reel is available, and flies and terminal tackle are included.
@@ -137,7 +137,7 @@ export default function JohnMacMurrayGuide() {
             <div className="rounded-xl overflow-hidden border border-green-water/20 dark:border-cream/10">
               <Image
                 src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
-                alt="Kyle and John MacMurray holding a big redfish on a flats boat"
+                alt="Kyle and Captain John MacMurray holding a big redfish on a flats boat"
                 width={2048}
                 height={1536}
                 sizes="(max-width: 768px) 100vw, 420px"
@@ -193,7 +193,7 @@ export default function JohnMacMurrayGuide() {
                 In fall and winter he guides the Louisiana coastal marsh for redfish. The fish are in the 6–12 pound class, and they show on an incoming tide. This is shallow water: redfish on tailing flats, a skiff, and a push-pole so the boat can move in quietly.
               </p>
               <p className="font-serif text-sm text-cream/95 leading-relaxed">
-                The marsh is worth learning, not only fishing. Louisiana&apos;s coast is losing land. What remains still raises fish and softens storms. Touring the marsh with John is one of the best ways to show why conserving our resources for the next generation is so important.
+                The marsh is worth learning, not only fishing. Louisiana&apos;s coast is losing land. What remains still raises fish and softens storms. Touring the marsh with Captain John is one of the best ways to show why conserving our resources for the next generation is so important.
               </p>
             </div>
 
@@ -203,14 +203,14 @@ export default function JohnMacMurrayGuide() {
                 Fly fishing instruction
               </p>
               <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed">
-                Capt. MacMurray is an FFI certified casting instructor with Fly Fishers International. He guides with a fly rod on the Louisiana marsh in the cool months, and on the Greater Yellowstone from April through September.
+                Captain John MacMurray is an FFI certified casting instructor with Fly Fishers International. He guides with a fly rod on the Louisiana marsh in the cool months, and on the Greater Yellowstone from April through September.
               </p>
             </div>
 
             <div className="glass-card--dark p-8 rounded-xl">
               <h3 className="font-display text-xl text-gold mb-2">Our resident fly fishing guide</h3>
               <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
-                When Bayou Charity talks about a fly rod, this is the guide we mean. Capt. John MacMurray of Approach Angling Co. is our resident expert: a licensed guide and an FFI certified casting instructor, on the water in both seasons of his year.
+                When Bayou Charity talks about a fly rod, this is the guide we mean. Captain John MacMurray of Approach Angling Co. is our resident expert: a licensed guide and an FFI certified casting instructor, on the water in both seasons of his year.
               </p>
               <p className="font-serif text-sm text-cream/95 leading-relaxed">
                 Fall and winter: Louisiana coastal marsh, redfish. April through September: Greater Yellowstone and Jackson Hole, Wyoming.
@@ -243,11 +243,11 @@ export default function JohnMacMurrayGuide() {
                   width={960}
                   height={720}
                   aspect="3 / 4"
-                  label="Kyle and John on the boat in the marsh"
+                  label="Kyle and Captain John MacMurray on the boat in the marsh"
                 />
                 <Image
                   src="/images/guides/john-macmurray/john-redfish.jpg"
-                  alt="Capt. John holding a big redfish on the boat in the marsh"
+                  alt="Captain John MacMurray holding a big redfish on the boat in the marsh"
                   width={1600}
                   height={901}
                   sizes="(max-width: 768px) 100vw, 560px"
