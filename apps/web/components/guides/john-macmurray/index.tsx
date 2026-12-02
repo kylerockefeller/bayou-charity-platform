@@ -211,7 +211,7 @@ export default function JohnMacMurrayGuide() {
             <div className="glass-card--dark p-8 rounded-xl">
               <h3 className="font-display text-xl text-gold mb-2">Our resident fly fishing guide</h3>
               <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
-                John MacMurray of Approach Angling Company is our resident expert. John has spent the fall and winter at our camp on Deer Range Canal in Port Sulphur, running his fly charters while operating his program in Port Sulphur. We hope to have John back next year and beyond.
+                John MacMurray of Approach Angling Company is our resident expert. John has spent the fall and winter at our camp on Deer Range Canal in Port Sulphur, running his fly charters while operating his program in Port Sulphur. We hope to have John back next year and beyond. As he continues to showcase our amazing Louisiana marsh and share the incredible experiences we have to offer to fishermen from across the United States.
               </p>
               <p className="font-serif text-sm text-cream/95 leading-relaxed">
                 In fall and winter he&apos;s in the Louisiana marsh chasing redfish. From April through September he&apos;s up in the Greater Yellowstone, out of Jackson Hole, Wyoming.
