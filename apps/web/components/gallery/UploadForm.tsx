@@ -89,7 +89,7 @@ export default function UploadForm({ userId }: UploadFormProps) {
         Upload a Photo
       </h3>
       <p className="font-serif text-sm text-text-mid dark:text-cream/70">
-        Share your memories with the BFF community. Max {MAX_UPLOAD_LABEL}. Photos go to
+        Share your memories with the Bayou Charity community. Max {MAX_UPLOAD_LABEL}. Photos go to
         an admin review queue before publishing.
       </p>
 

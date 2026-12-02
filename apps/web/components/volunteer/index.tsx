@@ -23,7 +23,7 @@ const opportunities: OpportunityCard[] = [
   },
   {
     title: 'Fishing & Boating Instructors',
-    description: 'Teach the basics — casting, knots, catch-and-release — then help us turn BFF into a competitive team on the water.',
+    description: 'Teach the basics — casting, knots, catch-and-release — then help us turn Bayou Charity members into a competitive team on the water.',
     icon: '🎣',
   },
   {
@@ -38,7 +38,7 @@ const opportunities: OpportunityCard[] = [
   },
   {
     title: 'Camp Coordination',
-    description: 'Help us plan and run Bayou Charity and BFF events — cookouts, rodeos, community days.',
+    description: 'Help us plan and run Bayou Charity events — cookouts, rodeos, community days.',
     icon: '📋',
   },
 ];

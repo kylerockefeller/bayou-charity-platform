@@ -121,7 +121,7 @@ export default function Boats() {
             Log in, drop your plan: &ldquo;I&apos;m heading to the cut at eight, back by two.&rdquo; Someone sees it, says &ldquo;I&apos;m free — want company?&rdquo; We share fuel, gear, know-how — everything — so nobody&apos;s alone.
           </p>
           <p className="font-serif text-cream/80 leading-relaxed">
-            New folks learn the basics: throttle, tides, radio. Then we climb — safety first, drills, charts — until you&apos;re running trips like you&apos;ve done it forever. Join other BFF members who are pursuing their 6-pack license and become a Captain.
+            New folks learn the basics: throttle, tides, radio. Then we climb — safety first, drills, charts — until you&apos;re running trips like you&apos;ve done it forever. Join other Bayou Charity members who are pursuing their 6-pack license and become a Captain.
           </p>
         </div>
       </section>
