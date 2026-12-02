@@ -227,6 +227,30 @@ export default function JohnMacMurrayGuide() {
                   className="col-span-2 h-auto w-full rounded-lg"
                 />
                 <Image
+                  src="/images/guides/john-macmurray/marsh-aerial-channels.jpg"
+                  alt="Aerial view of marsh channels and golden grass near Port Sulphur"
+                  width={1600}
+                  height={899}
+                  sizes="(max-width: 768px) 45vw, 280px"
+                  className="h-auto w-full rounded-lg"
+                />
+                <Image
+                  src="/images/guides/john-macmurray/redfish-tail-detail.jpg"
+                  alt="Close-up of a redfish tail fin over blue water"
+                  width={1600}
+                  height={1067}
+                  sizes="(max-width: 768px) 45vw, 280px"
+                  className="h-auto w-full rounded-lg"
+                />
+                <Image
+                  src="/images/guides/john-macmurray/boat-ramp-sunset.jpg"
+                  alt="Flats skiff at the Port Sulphur boat ramp at sunset"
+                  width={1600}
+                  height={1067}
+                  sizes="(max-width: 768px) 45vw, 280px"
+                  className="h-auto w-full rounded-lg"
+                />
+                <Image
                   src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
                   alt="Kyle and John McMurray holding a big redfish on a flats boat"
                   width={2048}
