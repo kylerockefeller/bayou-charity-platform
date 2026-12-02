@@ -1,9 +1,6 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
-import { notFound } from 'next/navigation';
 import AskGuide from '@/components/almanac/AskGuide';
 import PageBackground from '@/components/shared/PageBackground';
-import { isStagingHostname } from '@/lib/staging-host';
 
 export const metadata: Metadata = {
   title: 'Ask the Bayou Guide | Bayou Charity',
@@ -11,12 +8,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AskAlmanacPage() {
-  const headerList = await headers();
-  const host = headerList.get('x-forwarded-host') ?? headerList.get('host');
-  // Same host gate as staging noindex. On bayoucharity.org this route does not exist.
-  if (!isStagingHostname(host)) notFound();
-
+// Host gating lives in middleware (and on POST /api/ask). Calling headers()
+// here makes this Next/OpenNext build prerender the page and crash.
+export default function AskAlmanacPage() {
   return (
     <>
       <PageBackground page="about" />
