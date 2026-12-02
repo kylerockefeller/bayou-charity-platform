@@ -347,7 +347,7 @@ function InnisfreTeaser() {
             style={{ fontFamily: "'Lora', serif" }}
           >
             INNISFREE is our newly acquired piece of Louisiana marshland — and we need your
-            hands to help build it into a community hub for fishing, camping, and cultural preservation. Phase one is underway.
+            hands to help build it into a community hub for fishing, camping, and cultural preservation.
           </p>
         </FadeIn>
         <FadeIn delay={0.35}>
