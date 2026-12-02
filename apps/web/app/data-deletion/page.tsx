@@ -41,8 +41,8 @@ export default function DataDeletionPage() {
             </h2>
             <p className="font-serif text-text-dark dark:text-cream leading-relaxed">
               Donations made through Zeffy are managed on a separate platform
-              with separate records. Requesting deletion of your Bayou Family
-              Fishing account does not affect any donation history or receipts
+              with separate records. Requesting deletion of your Bayou Charity
+              account does not affect any donation history or receipts
               held by Zeffy.
             </p>
           </section>
