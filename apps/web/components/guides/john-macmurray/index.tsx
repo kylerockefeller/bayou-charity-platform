@@ -81,7 +81,7 @@ export default function JohnMacMurrayGuide() {
       </div>
 
       {/* Same two-column shell as Donate: sticky card left, stacked cards right */}
-      <div className="container mx-auto px-4 max-w-6xl pb-12">
+      <div className="container mx-auto px-4 max-w-6xl pb-20">
         <div className="grid grid-cols-1 md:grid-cols-[420px_1fr] gap-12 mt-8" style={{ alignItems: 'start' }}>
 
           <div className="md:sticky md:top-28 self-start glass-card p-8">
@@ -257,34 +257,18 @@ export default function JohnMacMurrayGuide() {
             </div>
 
             <div className="glass-card--dark p-8 rounded-xl">
-              <h3 className="font-display text-xl text-gold mb-2">Video</h3>
-              <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
-                A video of Capt. John MacMurray will go here once Kyle sends it.
-              </p>
-              {/* TODO: Kyle will provide a video of Capt. John MacMurray for this embed slot. */}
-              <div
-                className="aspect-video rounded-xl overflow-hidden border border-cream/20 flex flex-col items-center justify-center text-center px-6"
-                role="img"
-                aria-label="Video of Capt. John MacMurray coming soon"
-              >
-                <p className="font-display text-xl text-gold mb-2">Video coming soon</p>
-                <p className="font-serif text-sm text-cream/70">
-                  Embed slot. Kyle will provide the video.
-                </p>
-              </div>
+              <h3 className="font-display text-xl text-gold mb-4">Video</h3>
+              <GuideClip
+                src="/images/guides/john-macmurray/flats-ride-loop.mp4"
+                poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
+                width={960}
+                height={720}
+                label="Kyle and John on the boat in the marsh"
+              />
             </div>
 
           </div>
         </div>
-      </div>
-      <div className="mx-auto w-full max-w-3xl px-4 pb-20">
-        <GuideClip
-          src="/images/guides/john-macmurray/flats-ride-loop.mp4"
-          poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
-          width={960}
-          height={720}
-          label="Kyle and John on the boat in the marsh"
-        />
       </div>
     </section>
   );
