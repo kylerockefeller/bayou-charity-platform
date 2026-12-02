@@ -114,7 +114,7 @@ export default function JohnMacMurrayGuide() {
                 Casting &amp; fly fishing instruction
               </h3>
               <p className="font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed">
-                Captain John MacMurray is an FFI certified casting instructor. His Louisiana trips are built around personalized instruction, whether you&apos;re making your first saltwater fly cast or you&apos;re an experienced angler looking to chase your next trophy fish.
+                John is an FFI certified casting instructor. His Louisiana trips are built around one-on-one instruction. Maybe it&apos;s your first saltwater fly cast. Maybe you&apos;re an experienced angler after your next trophy fish.
               </p>
               <p className="font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed mt-2">
                 Prime redfish season runs October through December. A 9/10-weight fly rod and reel is available, and flies and terminal tackle are included.
@@ -137,7 +137,7 @@ export default function JohnMacMurrayGuide() {
             <div className="rounded-xl overflow-hidden border border-green-water/20 dark:border-cream/10">
               <Image
                 src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
-                alt="Kyle and Captain John MacMurray holding a big redfish on a flats boat"
+                alt="Kyle and John holding a big redfish on a flats boat"
                 width={2048}
                 height={1536}
                 sizes="(max-width: 768px) 100vw, 420px"
@@ -211,10 +211,10 @@ export default function JohnMacMurrayGuide() {
             <div className="glass-card--dark p-8 rounded-xl">
               <h3 className="font-display text-xl text-gold mb-2">Our resident fly fishing guide</h3>
               <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
-                When Bayou Charity talks about a fly rod, this is the guide we mean. Captain John MacMurray of Approach Angling Co. is our resident expert: a licensed guide and an FFI certified casting instructor, on the water in both seasons of his year.
+                John MacMurray of Approach Angling Company is our resident expert. John has spent the fall and winter at our camp on Deer Range Canal in Port Sulphur, running his fly charters while operating his program in Port Sulphur. We hope to have John back next year and beyond. As he continues to showcase our amazing Louisiana marsh and share the incredible experiences we have to offer to fishermen from across the United States.
               </p>
               <p className="font-serif text-sm text-cream/95 leading-relaxed">
-                Fall and winter: Louisiana coastal marsh, redfish. April through September: Greater Yellowstone and Jackson Hole, Wyoming.
+                In fall and winter he&apos;s in the Louisiana marsh chasing redfish. From April through September he&apos;s up in the Greater Yellowstone, out of Jackson Hole, Wyoming.
               </p>
             </div>
 
@@ -244,11 +244,11 @@ export default function JohnMacMurrayGuide() {
                   width={960}
                   height={720}
                   aspect="3 / 4"
-                  label="Kyle and Captain John MacMurray on the boat in the marsh"
+                  label="Kyle and John on the boat in the marsh"
                 />
                 <Image
                   src="/images/guides/john-macmurray/john-redfish.jpg"
-                  alt="Captain John MacMurray holding a big redfish on the boat in the marsh"
+                  alt="John holding a big redfish on the boat in the marsh"
                   width={1600}
                   height={901}
                   sizes="(max-width: 768px) 100vw, 560px"
@@ -259,12 +259,12 @@ export default function JohnMacMurrayGuide() {
 
             <div className="glass-card--dark p-8 rounded-xl">
               <h3 className="font-display text-xl text-gold mb-4">Video</h3>
-              {/* Fly fishing intro with Captain John MacMurray. */}
+              {/* Fly fishing intro with John. */}
               <div className="aspect-video overflow-hidden rounded-lg">
                 <iframe
                   className="h-full w-full"
                   src="https://www.youtube-nocookie.com/embed/2kzhErXhj0c?cc_load_policy=0&rel=0&modestbranding=1&playsinline=1"
-                  title="Fly fishing intro with Captain John MacMurray"
+                  title="Fly fishing intro with John"
                   allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                   referrerPolicy="strict-origin-when-cross-origin"
