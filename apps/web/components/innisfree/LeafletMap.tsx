@@ -2,7 +2,7 @@
 
 /**
  * LeafletMap — Client Component island for INNISFREE page.
- * Esri Dark Gray Canvas tiles. Three markers: Home Base, INNISFREE, Sam's Bait By You.
+ * Esri World Imagery satellite tiles. Three markers: Home Base, INNISFREE, Sam's Bait By You.
  * Permanent tooltips + legend.
  */
 
@@ -51,17 +51,14 @@ export default function LeafletMap() {
         scrollWheelZoom: false,
       })
 
-      // CARTO's raster basemap now returns an "API KEY REQUIRED" tile, so this uses Esri's keyless dark canvas.
+      // CARTO's raster basemap returns an "API KEY REQUIRED" tile. Esri World Imagery
+      // is the same keyless tile service the members map already uses.
       L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         {
-          attribution: 'Tiles &copy; Esri, HERE, Garmin, FAO, NOAA, USGS',
-          maxZoom: 16,
+          attribution: 'Satellite imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+          maxZoom: 19,
         }
-      ).addTo(map)
-      L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 16, pane: 'overlayPane' }
       ).addTo(map)
 
       MARKERS.forEach((m) => {
