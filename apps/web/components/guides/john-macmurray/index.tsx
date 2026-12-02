@@ -10,15 +10,17 @@ function GuideClip({
   width,
   height,
   label,
+  aspect,
 }: {
   src: string
   poster: string
   width: number
   height: number
   label: string
+  aspect?: string
 }) {
   return (
-    <div className="overflow-hidden rounded-lg" style={{ aspectRatio: `${width} / ${height}` }}>
+    <div className="overflow-hidden rounded-lg" style={{ aspectRatio: aspect ?? `${width} / ${height}` }}>
       <img
         src={poster}
         alt={label}
@@ -226,58 +228,32 @@ export default function JohnMacMurrayGuide() {
                   sizes="(max-width: 768px) 100vw, 560px"
                   className="col-span-2 h-auto w-full rounded-lg"
                 />
-                <Image
-                  src="/images/guides/john-macmurray/marsh-aerial-channels.jpg"
-                  alt="Aerial view of marsh channels and golden grass near Port Sulphur"
-                  width={1600}
-                  height={899}
-                  sizes="(max-width: 768px) 45vw, 280px"
-                  className="h-auto w-full rounded-lg"
-                />
-                <Image
-                  src="/images/guides/john-macmurray/redfish-tail-detail.jpg"
-                  alt="Close-up of a redfish tail fin over blue water"
-                  width={1600}
-                  height={1067}
-                  sizes="(max-width: 768px) 45vw, 280px"
-                  className="h-auto w-full rounded-lg"
-                />
-                <Image
-                  src="/images/guides/john-macmurray/boat-ramp-sunset.jpg"
-                  alt="Flats skiff at the Port Sulphur boat ramp at sunset"
-                  width={1600}
-                  height={1067}
-                  sizes="(max-width: 768px) 45vw, 280px"
-                  className="h-auto w-full rounded-lg"
-                />
-                <Image
-                  src="/images/guides/john-macmurray/marsh-shoreline.jpg"
-                  alt="Mangrove shoreline in the Louisiana marsh"
-                  width={739}
-                  height={1600}
-                  sizes="(max-width: 768px) 45vw, 280px"
-                  className="h-auto w-full rounded-lg"
+                <div className="relative aspect-[3/4] overflow-hidden rounded-lg">
+                  <Image
+                    src="/images/guides/john-macmurray/marsh-shoreline.jpg"
+                    alt="Mangrove shoreline in the Louisiana marsh"
+                    fill
+                    sizes="(max-width: 768px) 45vw, 280px"
+                    className="object-cover"
+                  />
+                </div>
+                <GuideClip
+                  src="/images/guides/john-macmurray/flats-ride-loop.mp4"
+                  poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
+                  width={960}
+                  height={720}
+                  aspect="3 / 4"
+                  label="Kyle and John on the boat in the marsh"
                 />
                 <Image
                   src="/images/guides/john-macmurray/john-redfish.jpg"
                   alt="Capt. John holding a big redfish on the boat in the marsh"
                   width={1600}
                   height={901}
-                  sizes="(max-width: 768px) 45vw, 280px"
-                  className="h-auto w-full rounded-lg"
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  className="col-span-2 h-auto w-full rounded-lg"
                 />
               </div>
-            </div>
-
-            <div className="glass-card--dark p-8 rounded-xl">
-              <h3 className="font-display text-xl text-gold mb-4">Video</h3>
-              <GuideClip
-                src="/images/guides/john-macmurray/flats-ride-loop.mp4"
-                poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
-                width={960}
-                height={720}
-                label="Kyle and John on the boat in the marsh"
-              />
             </div>
 
           </div>
