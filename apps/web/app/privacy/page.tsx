@@ -112,7 +112,7 @@ export default function PrivacyPage() {
                 . Their privacy policies govern how they handle your data on their platforms.
               </p>
               <p>
-                BFF only receives basic profile information from these providers. We do not receive
+                Bayou Charity only receives basic profile information from these providers. We do not receive
                 passwords or payment information.
               </p>
             </section>
