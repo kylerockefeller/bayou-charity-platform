@@ -56,7 +56,7 @@ export default function LeafletMap() {
       L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         {
-          attribution: 'Satellite imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+          attribution: '&copy; Esri, USGS, NOAA',
           maxZoom: 19,
         }
       ).addTo(map)
