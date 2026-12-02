@@ -379,7 +379,7 @@ function WhoWeAre() {
               <div className="relative aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl">
                 <Image
                   src="/Photos/who we are.jpg"
-                  alt="Bayou Family Fishing members on the water"
+                  alt="Bayou Charity members on the water"
                   fill
                   className="object-cover"
                 />

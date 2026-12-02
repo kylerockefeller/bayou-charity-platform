@@ -19,7 +19,7 @@ export const metadata: Metadata = {
         url: 'https://bayoucharity.org/Photos/skyline-og.jpg',
         width: 1920,
         height: 887,
-        alt: 'Golden hour over the Louisiana bayou — Bayou Family Fishing',
+        alt: 'Golden hour over the Louisiana bayou — Bayou Charity',
       },
     ],
     type: 'website',

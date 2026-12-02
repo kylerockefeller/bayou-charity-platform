@@ -18,7 +18,7 @@ export const metadata: Metadata = {
         url: 'https://bayoucharity.org/Photos/Gallery1.jpg',
         width: 1200,
         height: 630,
-        alt: 'Bayou Family Fishing trip — members on the water in Plaquemines Parish',
+        alt: 'Bayou Charity trip — members on the water in Plaquemines Parish',
       },
     ],
     type: 'website',
@@ -48,7 +48,7 @@ export default function BFFSpringRodeoPage() {
 
           {/* Headline */}
           <h1 className="font-display text-[clamp(1.8rem,4vw,2.6rem)] font-black text-cream leading-tight mb-2" style={{ textShadow: '0 2px 12px rgba(13,43,62,0.7)' }}>
-            Bayou Family Fishing<br />Spring Rodeo
+            Bayou Charity<br />Spring Rodeo
           </h1>
 
           {/* Subline */}
@@ -83,7 +83,7 @@ export default function BFFSpringRodeoPage() {
             {/* Left — Synopsis */}
             <div>
               <p className="text-[0.97rem] leading-[1.9] text-cream/95 mb-4">
-                Join us for our first rodeo and help us make Bayou Charity and Bayou Family Fishing a success. For our first rodeo, we are making this a team event with one prize. Let&rsquo;s prove to ourselves and to our future members that we are here to stay. Next time we&rsquo;ll get competitive and name individual winners, but on April 25th 2026, we all win.
+                Join us for our first rodeo and help us make Bayou Charity a success. For our first rodeo, we are making this a team event with one prize. Let&rsquo;s prove to ourselves and to our future members that we are here to stay. Next time we&rsquo;ll get competitive and name individual winners, but on April 25th 2026, we all win.
               </p>
               <p className="text-[0.97rem] leading-[1.9] text-cream/95 mb-4">
                 We&rsquo;ll have guides waiting at sunrise, so come earlier and get a pro captain. BFF members with boats will be on standby to take participants out on the water. Trips will last about three hours, so we can rotate back and pick up more participants. Dock fishing and shore-side entertainment will take place all day. Join in at the BFF beginners table for fishing basics, or help train our new members by leading small groups from tying their first rig to casting lines in Deer Range Canal.
@@ -133,7 +133,7 @@ export default function BFFSpringRodeoPage() {
                   By completing your RSVP you agree to the following:
                 </p>
                 <p className="text-[0.8rem] text-cream/95 leading-snug mb-2">
-                  <strong className="text-gold">Liability Release —</strong> Bayou Family Fishing / Bayou Charity and its volunteers are not liable for personal injury, loss, or damage arising from participation in this event. Participation is at your own risk.
+                  <strong className="text-gold">Liability Release —</strong> Bayou Charity and its volunteers are not liable for personal injury, loss, or damage arising from participation in this event. Participation is at your own risk.
                 </p>
                 <p className="text-[0.8rem] text-cream/95 leading-snug mb-2">
                   <strong className="text-gold">Photo &amp; Video Release —</strong> BFF may photograph or record the event. By attending you grant permission for your likeness to be used in promotional materials.

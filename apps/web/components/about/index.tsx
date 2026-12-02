@@ -49,7 +49,7 @@ export default function About() {
       <section className="relative w-full h-64 md:h-80 overflow-hidden">
         <Image
           src="/Photos/who we are.jpg"
-          alt="Who We Are — Bayou Family Fishing community"
+          alt="Who We Are — Bayou Charity community"
           fill
           className="object-cover object-center"
           priority

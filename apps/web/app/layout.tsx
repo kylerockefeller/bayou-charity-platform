@@ -27,7 +27,7 @@ const caveat = Caveat({
 
 export const metadata: Metadata = {
   title: 'Bayou Charity',
-  description: 'Bayou Family Fishing — Louisiana fishing charity dedicated to community and conservation.',
+  description: 'Bayou Charity — Louisiana fishing charity dedicated to community and conservation.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: 'Bayou Family Fishing',
+    title: 'Bayou Charity',
     description: 'Louisiana fishing charity taking veterans and underserved youth fishing in the bayous of Plaquemines Parish.',
     url: 'https://bayoucharity.org',
     siteName: 'Bayou Charity',
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
         url: 'https://bayoucharity.org/Photos/skyline-og.jpg',
         width: 1920,
         height: 887,
-        alt: 'Golden hour over the Louisiana bayou — Bayou Family Fishing',
+        alt: 'Golden hour over the Louisiana bayou — Bayou Charity',
       },
     ],
     locale: 'en_US',
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Bayou Family Fishing',
+    title: 'Bayou Charity',
     description: 'Louisiana fishing charity taking veterans and underserved youth fishing in the bayous of Plaquemines Parish.',
     images: ['https://bayoucharity.org/Photos/skyline-og.jpg'],
   },

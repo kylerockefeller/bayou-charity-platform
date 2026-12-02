@@ -72,7 +72,7 @@ export default function SignInPage() {
               rel="noopener noreferrer"
               className="text-amber hover:text-amber/80 underline transition-colors"
             >
-              Join Bayou Family Fishing →
+              Join Bayou Charity →
             </a>
           </p>
         </div>

@@ -7,9 +7,9 @@ import PageBackground from '@/components/shared/PageBackground';
 
 export const metadata: Metadata = {
   title: 'INNISFREE — Bayou Charity',
-  description: 'Meet INNISFREE — the heart of Bayou Family Fishing. A 22-foot vessel built for the bayous of Plaquemines Parish.',
+  description: 'Meet INNISFREE — the heart of Bayou Charity. A 22-foot vessel built for the bayous of Plaquemines Parish.',
   openGraph: {
-    title: 'INNISFREE — The Heart of Bayou Family Fishing',
+    title: 'INNISFREE — The Heart of Bayou Charity',
     description: 'Meet INNISFREE — a 22-foot vessel built for the bayous of Plaquemines Parish, carrying veterans and youth onto the water.',
     url: 'https://bayoucharity.org/innisfree',
     images: [
@@ -17,14 +17,14 @@ export const metadata: Metadata = {
         url: 'https://bayoucharity.org/Photos/header%20image%20for%20INNISFREE%20tab.jpg',
         width: 1200,
         height: 630,
-        alt: 'INNISFREE — Bayou Family Fishing vessel on the Louisiana bayou',
+        alt: 'INNISFREE — Bayou Charity vessel on the Louisiana bayou',
       },
     ],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'INNISFREE — The Heart of Bayou Family Fishing',
+    title: 'INNISFREE — The Heart of Bayou Charity',
     description: 'A 22-foot vessel built for the bayous of Plaquemines Parish.',
     images: ['https://bayoucharity.org/Photos/header%20image%20for%20INNISFREE%20tab.jpg'],
   },

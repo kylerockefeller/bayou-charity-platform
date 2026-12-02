@@ -97,7 +97,7 @@ export default function Conservation() {
             That ethic belongs to all traditional fishing: fly, spin, spearfishing, and bow fishing. With a rod, it can mean enjoying the fight and letting the fish go to live and fight another day, as Gifford Pinchot wrote in 1936. Lee Wulff later said a game fish is too valuable to be caught only once. With a spear or a bow, it means knowing your target and taking only what you&apos;ll eat. Same respect. Different tools.
           </p>
           <p>
-            This is the message I want Bayou Family Fishing, our members&apos; club (BFF), to carry. BFF members can access boats, attend events, get discounts on charters, and support our community. When we teach fishing, we already teach catch-and-release along with the basics.
+            This is the message I want Bayou Charity, our members&apos; club (BFF), to carry. BFF members can access boats, attend events, get discounts on charters, and support our community. When we teach fishing, we already teach catch-and-release along with the basics.
           </p>
 
           <h2 className="font-display text-2xl md:text-3xl text-green-deep dark:text-gold pt-6">

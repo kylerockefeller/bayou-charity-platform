@@ -52,7 +52,7 @@ export default function Volunteer() {
           <p className="font-handwritten text-gold text-lg mb-3 tracking-wide">Lend a Hand</p>
           <h1 className="font-display text-4xl md:text-5xl text-white mb-6">Volunteer with Us</h1>
           <p className="font-serif text-cream/90 text-lg leading-relaxed">
-            Whether you can swing a hammer, captain a boat, or just show up with enthusiasm — there&apos;s a place for you at Bayou Family Fishing. Our community is built by the people in it.
+            Whether you can swing a hammer, captain a boat, or just show up with enthusiasm — there&apos;s a place for you at Bayou Charity. Our community is built by the people in it.
           </p>
         </div>
       </section>

@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 export const metadata = {
   title: 'Terms of Service — Bayou Charity',
-  description: 'Terms governing use of the Bayou Family Fishing & Charity website and member portal.',
+  description: 'Terms governing use of the Bayou Charity website and member portal.',
 }
 
 export default function TermsPage() {
@@ -26,7 +26,7 @@ export default function TermsPage() {
                 1. Acceptance
               </h2>
               <p>
-                By accessing or using the Bayou Family Fishing &amp; Charity website and member
+                By accessing or using the Bayou Charity website and member
                 portal (the &ldquo;Site&rdquo;), you agree to be bound by these Terms of Service. If
                 you do not agree, please do not use the Site. Continued use after any posted
                 update constitutes acceptance of the revised terms.
@@ -39,7 +39,7 @@ export default function TermsPage() {
                 2. Member Accounts
               </h2>
               <p>
-                Access to the member portal requires approval by Bayou Family Fishing &amp; Charity
+                Access to the member portal requires approval by Bayou Charity
                 staff. Each person may hold only one account. You agree to provide accurate,
                 current, and complete information when registering and to keep your account
                 credentials confidential. You are responsible for all activity that occurs under
@@ -54,13 +54,13 @@ export default function TermsPage() {
               </h2>
               <p>
                 Members retain ownership of content they submit (photos, pins, comments, and
-                other posts). By submitting content, you grant Bayou Family Fishing &amp; Charity a
+                other posts). By submitting content, you grant Bayou Charity a
                 non-exclusive, royalty-free license to display, reproduce, and distribute that
                 content in connection with the organization&rsquo;s activities and mission.
               </p>
               <p className="mt-3">
                 You agree not to post content that is offensive, harassing, defamatory, illegal,
-                or that infringes any third-party rights. Bayou Family Fishing &amp; Charity reserves
+                or that infringes any third-party rights. Bayou Charity reserves
                 the right to remove any content at any time, without notice, at its sole
                 discretion.
               </p>
@@ -98,7 +98,7 @@ export default function TermsPage() {
                 >
                   Zeffy&rsquo;s Terms of Use
                 </a>
-                . Bayou Family Fishing &amp; Charity is a 501(c)(3) nonprofit organization
+                . Bayou Charity is a 501(c)(3) nonprofit organization
                 (status pending). Donations are made in good faith and are generally
                 non-refundable; we cannot guarantee a refund on any contribution once processed.
               </p>
@@ -110,8 +110,8 @@ export default function TermsPage() {
                 6. Intellectual Property
               </h2>
               <p>
-                The Bayou Family Fishing &amp; Charity name, logo, branding, and overall site
-                design are the exclusive property of Bayou Family Fishing &amp; Charity. Nothing
+                The Bayou Charity name, logo, branding, and overall site
+                design are the exclusive property of Bayou Charity. Nothing
                 on this Site grants you any license or right to use these assets without prior
                 written permission.
               </p>
@@ -124,9 +124,9 @@ export default function TermsPage() {
               </h2>
               <p>
                 This Site and its content are provided &ldquo;as is&rdquo; without warranties of any
-                kind, express or implied. Bayou Family Fishing &amp; Charity does not warrant that
+                kind, express or implied. Bayou Charity does not warrant that
                 the Site will be uninterrupted, error-free, or free of harmful components. To
-                the fullest extent permitted by law, Bayou Family Fishing &amp; Charity shall not
+                the fullest extent permitted by law, Bayou Charity shall not
                 be liable for any indirect, incidental, special, or consequential damages
                 arising from your use of the Site.
               </p>
@@ -138,7 +138,7 @@ export default function TermsPage() {
                 8. Termination
               </h2>
               <p>
-                Bayou Family Fishing &amp; Charity reserves the right to suspend or permanently
+                Bayou Charity reserves the right to suspend or permanently
                 terminate any account at any time, with or without notice, for conduct that
                 violates these Terms or that we determine, in our sole discretion, is harmful
                 to the community or the organization.
@@ -163,7 +163,7 @@ export default function TermsPage() {
                 Contact
               </h2>
               <address className="not-italic space-y-1 text-text-dark dark:text-cream/90">
-                <p className="font-semibold">Bayou Family Fishing &amp; Charity</p>
+                <p className="font-semibold">Bayou Charity</p>
                 <p>
                   <a
                     href="mailto:kyle@bayoucharity.org"

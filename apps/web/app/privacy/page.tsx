@@ -3,7 +3,7 @@ import Link from 'next/link'
 export const metadata = {
   title: 'Privacy Policy — Bayou Charity',
   description:
-    'How Bayou Family Fishing & Charity collects, uses, and protects your information.',
+    'How Bayou Charity collects, uses, and protects your information.',
 }
 
 export default function PrivacyPage() {
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
                 1. Information We Collect
               </h2>
               <p className="mb-3">
-                When you sign in to Bayou Family Fishing &amp; Charity using Google or Facebook, we
+                When you sign in to Bayou Charity using Google or Facebook, we
                 receive basic profile information from those providers — your name, email address,
                 and profile photo. We store only what&apos;s needed to create and manage your account.
               </p>
@@ -189,7 +189,7 @@ export default function PrivacyPage() {
                 Contact
               </h2>
               <address className="not-italic space-y-1">
-                <p className="font-semibold">Bayou Family Fishing &amp; Charity</p>
+                <p className="font-semibold">Bayou Charity</p>
                 <p>
                   <a
                     href="mailto:kyle@bayoucharity.org"
