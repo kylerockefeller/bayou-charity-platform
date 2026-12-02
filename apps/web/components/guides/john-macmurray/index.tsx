@@ -189,42 +189,12 @@ export default function JohnMacMurrayGuide() {
               <p className="font-serif text-xs text-cream/60 mb-4 uppercase tracking-widest">
                 Coastal marsh
               </p>
+              {/* Size and bull-red wording intentionally omitted pending Kyle's confirmation of the source from John. */}
               <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
-                In fall and winter he guides the Louisiana coastal marsh for redfish. The fish are in the 6–12 pound class, and they show on an incoming tide. This is shallow water: redfish on tailing flats, a skiff, and a push-pole so the boat can move in quietly.
+                In fall and winter he guides the Louisiana coastal marsh for redfish. This is sight fishing in skinny water: tailing fish on shallow flats, a poling skiff, and a push-pole so the boat can move in quietly. Prime season runs October through December.
               </p>
               <p className="font-serif text-sm text-cream/95 leading-relaxed">
                 The marsh is worth learning, not only fishing. Louisiana&apos;s coast is losing land. What remains still raises fish and softens storms. Touring the marsh with Captain John is one of the best ways to show why conserving our resources for the next generation is so important.
-              </p>
-            </div>
-
-            {/* TODO: Kyle will replace this Redfish on the Flats copy, photo, and pull quote. */}
-            <div className="glass-card p-8 rounded-xl">
-              <h3 className="font-display text-xl text-green-deep dark:text-gold mb-2">Redfish on the Flats</h3>
-              <p className="font-serif text-xs text-text-mid dark:text-cream/60 mb-4 uppercase tracking-widest">
-                Placeholder
-              </p>
-              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
-                This note is a placeholder. Kyle will add the story for this section.
-              </p>
-              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
-                A second note will go here when that story is ready.
-              </p>
-              {/* TODO: photo for Redfish on the Flats. */}
-              <div
-                className="mb-4 flex min-h-[180px] items-center justify-center rounded-xl border border-dashed border-green-water/30 px-4 text-center"
-                role="img"
-                aria-label="Photo placeholder for Redfish on the Flats"
-              >
-                <p className="font-serif text-sm text-text-mid dark:text-cream/70">
-                  Photo placeholder. A picture will be added here.
-                </p>
-              </div>
-              {/* TODO: pull quote for Redfish on the Flats. */}
-              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-2">
-                &ldquo;A pull quote will go here.&rdquo;
-              </p>
-              <p className="font-serif text-xs text-text-mid dark:text-cream/60">
-                Placeholder
               </p>
             </div>
 
