@@ -256,6 +256,14 @@ export default function JohnMacMurrayGuide() {
               </div>
             </div>
 
+            <div className="glass-card--dark p-8 rounded-xl">
+              <h3 className="font-display text-xl text-gold mb-4">Video</h3>
+              {/* Slot for Kyle's fly fishing intro video. */}
+              <div className="flex min-h-[10rem] items-center justify-center rounded-xl border border-cream/20 px-6 py-10 text-center">
+                <p className="font-display text-xl text-gold">Fly fishing intro video coming soon</p>
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
