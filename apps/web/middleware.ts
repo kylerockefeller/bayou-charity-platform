@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createMiddlewareClient } from '@bayou/supabase/middleware';
+import { isStagingHostname } from '@/lib/staging-host';
+
+function withStagingRobots(response: NextResponse, request: NextRequest): NextResponse {
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? request.nextUrl.hostname;
+  if (isStagingHostname(host)) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return response;
+}
 
 function hasSupabaseAuthCookie(request: NextRequest): boolean {
   return request.cookies.getAll().some(
@@ -15,11 +24,15 @@ function isServerAction(request: NextRequest): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  if (!request.nextUrl.pathname.startsWith('/members')) {
+    return withStagingRobots(NextResponse.next(), request);
+  }
+
   // No session cookie means there is nothing to refresh. Skip getUser()
   // so an anonymous visit does not round-trip to Supabase Auth.
   if (!hasSupabaseAuthCookie(request)) {
-    if (isServerAction(request)) return NextResponse.next();
-    return NextResponse.redirect(new URL('/sign-in', request.url));
+    if (isServerAction(request)) return withStagingRobots(NextResponse.next(), request);
+    return withStagingRobots(NextResponse.redirect(new URL('/sign-in', request.url)), request);
   }
 
   const response = NextResponse.next();
@@ -30,8 +43,8 @@ export async function middleware(request: NextRequest) {
   const { data: { user }, error } = await supabase.auth.getUser();
 
   if (error || !user) {
-    if (isServerAction(request)) return response;
-    return NextResponse.redirect(new URL('/sign-in', request.url));
+    if (isServerAction(request)) return withStagingRobots(response, request);
+    return withStagingRobots(NextResponse.redirect(new URL('/sign-in', request.url)), request);
   }
 
   if (request.nextUrl.pathname.startsWith('/members/admin')) {
@@ -42,14 +55,14 @@ export async function middleware(request: NextRequest) {
       .single();
 
     if (profile?.role !== 'admin') {
-      if (isServerAction(request)) return response;
-      return NextResponse.redirect(new URL('/members/feed', request.url));
+      if (isServerAction(request)) return withStagingRobots(response, request);
+      return withStagingRobots(NextResponse.redirect(new URL('/members/feed', request.url)), request);
     }
   }
 
-  return response;
+  return withStagingRobots(response, request);
 }
 
 export const config = {
-  matcher: ['/members/:path*'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4)$).*)'],
 };

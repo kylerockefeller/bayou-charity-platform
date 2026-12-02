@@ -262,7 +262,7 @@ export default function JohnMacMurrayGuide() {
               <div className="aspect-video overflow-hidden rounded-lg">
                 <iframe
                   className="h-full w-full"
-                  src="https://www.youtube-nocookie.com/embed/2kzhErXhj0c"
+                  src="https://www.youtube-nocookie.com/embed/2kzhErXhj0c?cc_load_policy=0&rel=0&modestbranding=1&playsinline=1"
                   title="Fly fishing intro with Captain John MacMurray"
                   allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
