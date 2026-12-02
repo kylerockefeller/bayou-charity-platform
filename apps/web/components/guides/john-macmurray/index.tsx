@@ -134,17 +134,14 @@ export default function JohnMacMurrayGuide() {
 
             <div className="rounded-xl overflow-hidden border border-green-water/20 dark:border-cream/10">
               <Image
-                src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
-                alt="Kyle and John McMurray holding a big redfish on a flats boat"
-                width={2048}
-                height={1536}
+                src="/Photos/Skyline Marsh golden hue.jpg"
+                alt="Marsh and bayou at sunset in Plaquemines Parish"
+                width={1920}
+                height={887}
                 sizes="(max-width: 768px) 100vw, 420px"
                 className="aspect-[4/3] h-auto w-full object-cover object-[center_35%]"
               />
             </div>
-            <p className="font-serif text-xs text-text-mid dark:text-cream/70 mt-2 text-center">
-              Kyle and John with a redfish on the flats.
-            </p>
 
             <div className="mt-4">
               {CONTACT_LINKS.map(({ text, href }) => (
@@ -222,20 +219,20 @@ export default function JohnMacMurrayGuide() {
               <h3 className="font-display text-xl text-green-deep dark:text-gold mb-4">Photos</h3>
               <div className="grid grid-cols-2 items-start gap-2">
                 <Image
-                  src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
-                  alt="Kyle and John McMurray holding a big redfish on a flats boat"
-                  width={2048}
-                  height={1536}
-                  sizes="(max-width: 768px) 100vw, 560px"
-                  className="col-span-2 h-auto w-full rounded-lg"
-                />
-                <Image
                   src="/images/guides/john-macmurray/marsh-pelicans.jpg"
                   alt="White pelicans resting on a shell bar in the Louisiana marsh"
                   width={1600}
                   height={739}
                   sizes="(max-width: 768px) 100vw, 560px"
                   className="col-span-2 h-auto w-full rounded-lg"
+                />
+                <Image
+                  src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
+                  alt="Kyle and John McMurray holding a big redfish on a flats boat"
+                  width={2048}
+                  height={1536}
+                  sizes="(max-width: 768px) 45vw, 280px"
+                  className="h-auto w-full rounded-lg"
                 />
                 <Image
                   src="/images/guides/john-macmurray/marsh-shoreline.jpg"
