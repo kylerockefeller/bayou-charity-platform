@@ -78,7 +78,7 @@ export default function SignInPage() {
         </div>
 
         <p className="text-text-mid dark:text-cream/50 text-xs text-center pt-2">
-          Sign in with the same provider you used when you joined BFF.
+          Sign in with the same provider you used when you joined Bayou Charity.
         </p>
       </div>
     </main>

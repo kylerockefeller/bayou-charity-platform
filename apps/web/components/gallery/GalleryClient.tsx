@@ -49,7 +49,7 @@ function submissionToImage(sub: GallerySubmission, index: number, override?: Pin
     // Bucket derived from status via lib/gallery.ts — submissions reaching this
     // page are approved, so this resolves to the public bucket.
     src: galleryPhotoUrl(sub.storage_path, sub.status ?? 'approved'),
-    alt: sub.caption || 'BFF club photo',
+    alt: sub.caption || 'Bayou Charity member photo',
     caption: sub.caption || undefined,
     width: 1200,
     height: 900,
@@ -145,7 +145,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
           src: pin.photo_url!,
           alt: pin.species
             ? `${pin.species} caught ${pin.location_name ? 'at ' + pin.location_name : 'on the bayou'}`
-            : pin.caption || 'BFF member catch',
+            : pin.caption || 'Bayou Charity member catch',
           caption: pin.caption || undefined,
           width: 1200,
           height: 900,
@@ -226,7 +226,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
   const GALLERY_VIDEOS = [
     { src: '/Photos/club member casting video (gallery).mp4', label: 'Club member casting on the bayou' },
     { src: '/Photos/fishing knots class video (gallery).mp4', label: 'Fishing knots class' },
-    { src: '/Photos/BFF club page header video.mp4',          label: 'BFF club overview' },
+    { src: '/Photos/BFF club page header video.mp4',          label: 'Bayou Charity club overview' },
     { src: '/Photos/check-twice-video-boat.mp4',              label: 'The Check Twice on the Bayou' },
   ];
 
@@ -244,7 +244,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
             className="mb-10 text-center md:text-left"
           >
             <p className="font-handwritten text-amber dark:text-gold text-lg mb-1">
-              BFF Memories
+              Bayou Charity Memories
             </p>
             <h1 className="font-display text-4xl md:text-5xl text-green-deep dark:text-cream mb-3">
               Life on the Bayou

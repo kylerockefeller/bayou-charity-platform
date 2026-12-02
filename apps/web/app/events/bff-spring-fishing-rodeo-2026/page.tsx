@@ -6,11 +6,11 @@ import { TackleChecklist } from './TackleChecklist';
 import { PAYMENT_METHODS } from '@/lib/payments';
 
 export const metadata: Metadata = {
-  title: 'BFF Spring Fishing Rodeo — April 25, 2026',
+  title: 'Bayou Charity Spring Fishing Rodeo — April 25, 2026',
   description:
-    'Join us April 25, 2026 for the BFF Spring Rodeo. Families, fun, food, and fishing — rain or shine.',
+    'Join us April 25, 2026 for the Bayou Charity Spring Rodeo. Families, fun, food, and fishing — rain or shine.',
   openGraph: {
-    title: 'BFF Spring Fishing Rodeo — April 25, 2026',
+    title: 'Bayou Charity Spring Fishing Rodeo — April 25, 2026',
     description: 'Guides at sunrise, grills going all day, and the whole bayou family on the water. Free to attend — RSVP now.',
     url: 'https://bayoucharity.org/events/bff-spring-fishing-rodeo-2026',
     images: [
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'BFF Spring Fishing Rodeo — April 25, 2026',
+    title: 'Bayou Charity Spring Fishing Rodeo — April 25, 2026',
     description: 'Guides at sunrise, grills going all day, and the whole bayou family on the water.',
     images: ['https://bayoucharity.org/Photos/Gallery1.jpg'],
   },
@@ -86,7 +86,7 @@ export default function BFFSpringRodeoPage() {
                 Join us for our first rodeo and help us make Bayou Charity a success. For our first rodeo, we are making this a team event with one prize. Let&rsquo;s prove to ourselves and to our future members that we are here to stay. Next time we&rsquo;ll get competitive and name individual winners, but on April 25th 2026, we all win.
               </p>
               <p className="text-[0.97rem] leading-[1.9] text-cream/95 mb-4">
-                We&rsquo;ll have guides waiting at sunrise, so come earlier and get a pro captain. BFF members with boats will be on standby to take participants out on the water. Trips will last about three hours, so we can rotate back and pick up more participants. Dock fishing and shore-side entertainment will take place all day. Join in at the BFF beginners table for fishing basics, or help train our new members by leading small groups from tying their first rig to casting lines in Deer Range Canal.
+                We&rsquo;ll have guides waiting at sunrise, so come earlier and get a pro captain. Bayou Charity members with boats will be on standby to take participants out on the water. Trips will last about three hours, so we can rotate back and pick up more participants. Dock fishing and shore-side entertainment will take place all day. Join in at the Bayou Charity beginners table for fishing basics, or help train our new members by leading small groups from tying their first rig to casting lines in Deer Range Canal.
               </p>
 
               {/* Features */}
@@ -136,7 +136,7 @@ export default function BFFSpringRodeoPage() {
                   <strong className="text-gold">Liability Release —</strong> Bayou Charity and its volunteers are not liable for personal injury, loss, or damage arising from participation in this event. Participation is at your own risk.
                 </p>
                 <p className="text-[0.8rem] text-cream/95 leading-snug mb-2">
-                  <strong className="text-gold">Photo &amp; Video Release —</strong> BFF may photograph or record the event. By attending you grant permission for your likeness to be used in promotional materials.
+                  <strong className="text-gold">Photo &amp; Video Release —</strong> Bayou Charity may photograph or record the event. By attending you grant permission for your likeness to be used in promotional materials.
                 </p>
                 <p className="text-[0.8rem] text-cream/95 leading-snug">
                   <strong className="text-gold">Age Requirement —</strong> Attendees under 18 must be accompanied by a parent or legal guardian at all times.
@@ -146,7 +146,7 @@ export default function BFFSpringRodeoPage() {
               {/* Zeffy RSVP embed */}
               <ZeffyEmbed
                 src="https://www.zeffy.com/embed/ticketing/bayou-family-fishing-spring-rodeo"
-                title="BFF Spring Rodeo — Family RSVP"
+                title="Bayou Charity Spring Rodeo — Family RSVP"
                 height="450px"
                 className="rounded-[10px] overflow-hidden"
               />
