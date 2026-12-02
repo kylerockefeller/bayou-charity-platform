@@ -128,7 +128,7 @@ export default function JohnMacMurrayGuide() {
 
             <div className="bg-amber/10 border border-amber/30 rounded-xl p-4 mb-4">
               <p className="font-serif text-sm text-text-dark dark:text-cream leading-relaxed">
-                Trips are booked directly with each guide. Bayou Charity does not take a commission or receive any payment from bookings.
+                Bayou Charity does not take a commission or receive any payment from bookings.
               </p>
             </div>
 
@@ -170,18 +170,18 @@ export default function JohnMacMurrayGuide() {
           <div className="space-y-8">
 
             <div className="glass-card p-6">
-              <h2 className="font-display text-2xl text-green-deep dark:text-gold mb-1">Preserving the marsh</h2>
+              <h2 className="font-display text-2xl text-green-deep dark:text-gold mb-1">Preserving the Marsh</h2>
               <p className="font-serif text-xs text-text-mid dark:text-cream/60 mb-4 uppercase tracking-widest">
                 Fly fishing conservation
               </p>
               <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
-                His approach, in his own words: &ldquo;put people on fish, take care of the water, and let the experience speak for itself.&rdquo;
+                His approach, in his own words, put people on fish, take care of the water, and let the experience speak for itself.
               </p>
-              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
-                &ldquo;Fly fishing with John has inspired me to see the marsh in a different way. It reinforced that every moment out there is special — we don&rsquo;t have to bring home a haul of meat to be successful on the water. As long as we are connecting with God&rsquo;s grandeur, the habitat, and all that it holds, the day is ours.&rdquo;
+              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-2">
+                &ldquo;Fly fishing with John has inspired me to see the marsh in a different way. It reinforced that every moment out there is special, we don&rsquo;t have to bring home a haul of meat to be successful on the water. As long as we are connecting with God&rsquo;s grandeur, the habitat, and all that it holds, the day is ours.&rdquo;
               </p>
-              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed">
-                John has inspired me to get informed about conservation.
+              <p className="font-serif text-sm text-text-mid dark:text-cream/60">
+                — Kyle
               </p>
             </div>
 
