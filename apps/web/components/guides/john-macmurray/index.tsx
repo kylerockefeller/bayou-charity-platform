@@ -81,7 +81,7 @@ export default function JohnMacMurrayGuide() {
                 From approachangling.com
               </p>
               <ul className="mt-3 list-disc space-y-1 pl-4 font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed">
-                <li>Bayou Charity will sponsor fly fishing instruction sessions for members who are interested.</li>
+                <li>Bayou Charity will sponsor and pay for fly fishing casting instruction sessions for members who are interested.</li>
                 <li>Trips are available in January for Bayou Charity members.</li>
                 <li>Bayou Charity has discounts for trips with John.</li>
               </ul>
