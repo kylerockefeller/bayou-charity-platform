@@ -134,10 +134,10 @@ export default function JohnMacMurrayGuide() {
 
             <div className="rounded-xl overflow-hidden border border-green-water/20 dark:border-cream/10">
               <Image
-                src="/Photos/Skyline Marsh golden hue.jpg"
-                alt="Marsh and bayou at sunset in Plaquemines Parish"
-                width={1920}
-                height={887}
+                src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
+                alt="Kyle and John McMurray holding a big redfish on a flats boat"
+                width={2048}
+                height={1536}
                 sizes="(max-width: 768px) 100vw, 420px"
                 className="aspect-[4/3] h-auto w-full object-cover object-[center_35%]"
               />
@@ -247,14 +247,6 @@ export default function JohnMacMurrayGuide() {
                   alt="Flats skiff at the Port Sulphur boat ramp at sunset"
                   width={1600}
                   height={1067}
-                  sizes="(max-width: 768px) 45vw, 280px"
-                  className="h-auto w-full rounded-lg"
-                />
-                <Image
-                  src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
-                  alt="Kyle and John McMurray holding a big redfish on a flats boat"
-                  width={2048}
-                  height={1536}
                   sizes="(max-width: 768px) 45vw, 280px"
                   className="h-auto w-full rounded-lg"
                 />
