@@ -130,7 +130,7 @@ export default function JohnMacMurrayGuide() {
           <div className="space-y-8">
 
             <div className="glass-card p-6">
-              <h2 className="font-display text-2xl text-green-deep dark:text-gold mb-1">Take care of the water</h2>
+              <h2 className="font-display text-2xl text-green-deep dark:text-gold mb-1">Preserving the marsh</h2>
               <p className="font-serif text-xs text-text-mid dark:text-cream/60 mb-4 uppercase tracking-widest">
                 Fly fishing conservation
               </p>
