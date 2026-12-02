@@ -231,7 +231,7 @@ export default function Footer() {
             className="text-xs"
             style={{ fontFamily: "'Lora', serif", color: 'rgba(238,246,251,0.6)' }}
           >
-            © {year} Bayou Family Fishing · Bayou Charity · Registered Louisiana Non-Profit Corporation
+            © {year} Bayou Charity · Registered Louisiana Non-Profit Corporation
           </p>
 
           <nav aria-label="Legal links">
