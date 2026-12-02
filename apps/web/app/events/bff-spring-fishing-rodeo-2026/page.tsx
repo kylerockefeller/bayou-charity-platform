@@ -86,7 +86,7 @@ export default function BFFSpringRodeoPage() {
                 Join us for our first rodeo and help us make Bayou Charity a success. For our first rodeo, we are making this a team event with one prize. Let&rsquo;s prove to ourselves and to our future members that we are here to stay. Next time we&rsquo;ll get competitive and name individual winners, but on April 25th 2026, we all win.
               </p>
               <p className="text-[0.97rem] leading-[1.9] text-cream/95 mb-4">
-                We&rsquo;ll have guides waiting at sunrise, so come earlier and get a pro captain. Bayou Charity members with boats will be on standby to take participants out on the water. Trips will last about three hours, so we can rotate back and pick up more participants. Dock fishing and shore-side entertainment will take place all day. Join in at the BFF beginners table for fishing basics, or help train our new members by leading small groups from tying their first rig to casting lines in Deer Range Canal.
+                We&rsquo;ll have guides waiting at sunrise, so come earlier and get a pro captain. Bayou Charity members with boats will be on standby to take participants out on the water. Trips will last about three hours, so we can rotate back and pick up more participants. Dock fishing and shore-side entertainment will take place all day. Join in at the Bayou Charity beginners table for fishing basics, or help train our new members by leading small groups from tying their first rig to casting lines in Deer Range Canal.
               </p>
 
               {/* Features */}
