@@ -197,6 +197,37 @@ export default function JohnMacMurrayGuide() {
               </p>
             </div>
 
+            {/* TODO: Kyle will replace this Redfish on the Flats copy, photo, and pull quote. */}
+            <div className="glass-card p-8 rounded-xl">
+              <h3 className="font-display text-xl text-green-deep dark:text-gold mb-2">Redfish on the Flats</h3>
+              <p className="font-serif text-xs text-text-mid dark:text-cream/60 mb-4 uppercase tracking-widest">
+                Placeholder
+              </p>
+              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
+                This note is a placeholder. Kyle will add the story for this section.
+              </p>
+              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
+                A second note will go here when that story is ready.
+              </p>
+              {/* TODO: photo for Redfish on the Flats. */}
+              <div
+                className="mb-4 flex min-h-[180px] items-center justify-center rounded-xl border border-dashed border-green-water/30 px-4 text-center"
+                role="img"
+                aria-label="Photo placeholder for Redfish on the Flats"
+              >
+                <p className="font-serif text-sm text-text-mid dark:text-cream/70">
+                  Photo placeholder. A picture will be added here.
+                </p>
+              </div>
+              {/* TODO: pull quote for Redfish on the Flats. */}
+              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-2">
+                &ldquo;A pull quote will go here.&rdquo;
+              </p>
+              <p className="font-serif text-xs text-text-mid dark:text-cream/60">
+                Placeholder
+              </p>
+            </div>
+
             <div className="glass-card p-8 rounded-xl">
               <h3 className="font-display text-xl text-green-deep dark:text-gold mb-2">Learn the cast</h3>
               <p className="font-serif text-xs text-text-mid dark:text-cream/60 mb-4 uppercase tracking-widest">
