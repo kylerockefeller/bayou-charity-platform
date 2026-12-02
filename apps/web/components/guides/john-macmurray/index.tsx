@@ -55,6 +55,15 @@ export default function JohnMacMurrayGuide() {
               >
                 5.0 Google rating
               </a>.
+              <br />
+              <a
+                href="https://approachangling.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-amber hover:underline"
+              >
+                approachangling.com
+              </a>
             </p>
 
             <div className="bg-amber/10 border border-amber/30 rounded-xl p-4 mb-4">
