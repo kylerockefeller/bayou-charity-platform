@@ -80,6 +80,11 @@ export default function JohnMacMurrayGuide() {
               <p className="font-serif text-xs text-text-mid dark:text-cream/60 mt-2">
                 From approachangling.com
               </p>
+              <ul className="mt-3 list-disc space-y-1 pl-4 font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed">
+                <li>Bayou Charity will sponsor fly fishing instruction sessions for members who are interested.</li>
+                <li>Trips are available in January for Bayou Charity members.</li>
+                <li>Bayou Charity has discounts for trips with John.</li>
+              </ul>
             </div>
 
             <div className="bg-amber/10 border border-amber/30 rounded-xl p-4 mb-4">
