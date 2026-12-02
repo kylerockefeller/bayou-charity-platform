@@ -138,7 +138,7 @@ export default function JohnMacMurrayGuide() {
                 His approach, in his own words: &ldquo;put people on fish, take care of the water, and let the experience speak for itself.&rdquo;
               </p>
               <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
-                &ldquo;Fly fishing with John has inspired me to see the marsh in a different way.&rdquo; The marsh is not scenery behind the cast. Taking care of the water is part of the fishing.
+                &ldquo;Fly fishing with John has inspired me to see the marsh in a different way. Reinforced the idea that every moment out there is special. We don&rsquo;t have to bring home a haul of meat to be successful on the water. As long as we connect with the Louisiana marsh and feel the beauty, the power of God&rsquo;s grandeur.&rdquo; The marsh is not scenery behind the cast. Taking care of the water is part of the fishing.
               </p>
               <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed">
                 John has inspired me to get informed about conservation.
