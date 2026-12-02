@@ -1,7 +1,50 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 // Draft page for Kyle to review. Media slots stay empty until he supplies files.
 // Do not pull photos or video from approachangling.com.
+
+function GuideClip({
+  src,
+  poster,
+  width,
+  height,
+  label,
+  aspect,
+}: {
+  src: string
+  poster: string
+  width: number
+  height: number
+  label: string
+  aspect?: string
+}) {
+  return (
+    <div className="overflow-hidden rounded-lg" style={{ aspectRatio: aspect ?? `${width} / ${height}` }}>
+      <img
+        src={poster}
+        alt={label}
+        width={width}
+        height={height}
+        className="hidden h-full w-full object-cover motion-reduce:block"
+      />
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="metadata"
+        poster={poster}
+        width={width}
+        height={height}
+        aria-label={label}
+        className="h-full w-full object-cover motion-reduce:hidden"
+      >
+        <source src={src} type="video/mp4" />
+      </video>
+    </div>
+  )
+}
 
 const CONTACT_LINKS = [
   { text: 'approachangling.com', href: 'https://approachangling.com' },
@@ -25,14 +68,14 @@ export default function JohnMacMurrayGuide() {
           className="font-display text-5xl md:text-6xl text-white mb-4"
           style={{ textShadow: '0 2px 12px rgba(13,43,62,0.7)' }}
         >
-          Capt. John <em>MacMurray</em>
+          Captain John <em>MacMurray</em>
         </h1>
         <div className="w-16 h-0.5 bg-gold mx-auto mb-6" />
         <p
           className="font-serif text-cream/90 max-w-2xl mx-auto leading-relaxed text-lg"
           style={{ textShadow: '0 1px 6px rgba(13,43,62,0.6)' }}
         >
-          Capt. John MacMurray of Approach Angling Co. is Bayou Charity&apos;s resident fly
+          Captain John MacMurray of Approach Angling Co. is Bayou Charity&apos;s resident fly
           fishing guide. He is a licensed guide and an FFI certified casting instructor. In fall
           and winter he guides the Louisiana coastal marsh for redfish. From April through
           September he guides the Greater Yellowstone, out of Jackson Hole, Wyoming.
@@ -46,31 +89,61 @@ export default function JohnMacMurrayGuide() {
           <div className="md:sticky md:top-28 self-start glass-card p-8">
             <h2 className="font-display text-2xl text-gold mb-1">Approach Angling Co.</h2>
             <p className="font-serif text-sm text-text-mid dark:text-cream/70 mb-4 leading-relaxed">
-              Capt. John MacMurray. Licensed guide. FFI certified casting instructor. 5.0 Google rating.
+              Captain John MacMurray. Licensed guide. FFI certified casting instructor.{' '}
+              <a
+                href="https://www.google.com/maps?cid=3054594774880952712"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-amber hover:underline"
+              >
+                5.0 Google rating
+              </a>.
+              <br />
+              <a
+                href="https://approachangling.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-amber hover:underline"
+              >
+                approachangling.com
+              </a>
             </p>
+
+            <div className="mb-4">
+              <h3 className="font-display text-lg text-green-deep dark:text-gold mb-1">
+                Casting &amp; fly fishing instruction
+              </h3>
+              <p className="font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed">
+                Captain John MacMurray is an FFI certified casting instructor. His Louisiana trips are built around personalized instruction, whether you&apos;re making your first saltwater fly cast or you&apos;re an experienced angler looking to chase your next trophy fish.
+              </p>
+              <p className="font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed mt-2">
+                Prime redfish season runs October through December. A 9/10-weight fly rod and reel is available, and flies and terminal tackle are included.
+              </p>
+              <p className="font-serif text-xs text-text-mid dark:text-cream/60 mt-2">
+                From approachangling.com
+              </p>
+              <ul className="mt-3 list-disc space-y-1 pl-4 font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed">
+                <li>For anyone interested in coming down in January: if a member books a trip, Bayou Charity will pay for casting instruction if they want to do one before the trip, and Bayou Charity will sponsor a significant portion of the cost of the trip.</li>
+                <li>Bayou Charity has discounts for trips with John.</li>
+              </ul>
+            </div>
 
             <div className="bg-amber/10 border border-amber/30 rounded-xl p-4 mb-4">
               <p className="font-serif text-sm text-text-dark dark:text-cream leading-relaxed">
-                Trips are booked directly with each guide. Bayou Charity does not take a commission or receive any payment from bookings.
+                Bayou Charity does not take a commission or receive any payment from bookings.
               </p>
             </div>
 
-            {/* TODO: Kyle will provide a hero photo of Capt. John MacMurray. */}
             <div className="rounded-xl overflow-hidden border border-green-water/20 dark:border-cream/10">
-              <div
-                className="min-h-[280px] flex flex-col items-center justify-center text-center px-6 py-10 bg-green-deep/5"
-                role="img"
-                aria-label="Hero photo of Capt. John MacMurray coming soon"
-              >
-                <p className="font-display text-xl text-green-deep dark:text-gold mb-2">Photo coming soon</p>
-                <p className="font-serif text-sm text-text-mid dark:text-cream/70">
-                  Hero photo of Capt. John MacMurray. Kyle will add this.
-                </p>
-              </div>
+              <Image
+                src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
+                alt="Kyle and Captain John MacMurray holding a big redfish on a flats boat"
+                width={2048}
+                height={1536}
+                sizes="(max-width: 768px) 100vw, 420px"
+                className="aspect-[4/3] h-auto w-full object-cover object-[center_35%]"
+              />
             </div>
-            <p className="font-serif text-xs text-text-mid dark:text-cream/70 mt-2 text-center">
-              Placeholder only. No photo has been added yet.
-            </p>
 
             <div className="mt-4">
               {CONTACT_LINKS.map(({ text, href }) => (
@@ -96,15 +169,18 @@ export default function JohnMacMurrayGuide() {
           <div className="space-y-8">
 
             <div className="glass-card p-6">
-              <h2 className="font-display text-2xl text-green-deep dark:text-gold mb-1">Take care of the water</h2>
+              <h2 className="font-display text-2xl text-green-deep dark:text-gold mb-1">Preserving the Marsh</h2>
               <p className="font-serif text-xs text-text-mid dark:text-cream/60 mb-4 uppercase tracking-widest">
                 Fly fishing conservation
               </p>
               <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-4">
-                His approach, in his own words: &ldquo;put people on fish, take care of the water, and let the experience speak for itself.&rdquo;
+                His approach, in his own words, put people on fish, take care of the water, and let the experience speak for itself.
               </p>
-              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed">
-                That is the conservation at the heart of a day with him. The marsh is not scenery behind the cast. Taking care of the water is part of the fishing.
+              <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed mb-2">
+                &ldquo;Fly fishing with John has inspired me to see the marsh in a different way. It reinforced that every moment out there is special, we don&rsquo;t have to bring home a haul of meat to be successful on the water. As long as we are connecting with God&rsquo;s grandeur, the habitat, and all that it holds, the day is ours.&rdquo;
+              </p>
+              <p className="font-serif text-sm text-text-mid dark:text-cream/60">
+                — Kyle
               </p>
             </div>
 
@@ -117,7 +193,7 @@ export default function JohnMacMurrayGuide() {
                 In fall and winter he guides the Louisiana coastal marsh for redfish. The fish are in the 6–12 pound class, and they show on an incoming tide. This is shallow water: redfish on tailing flats, a skiff, and a push-pole so the boat can move in quietly.
               </p>
               <p className="font-serif text-sm text-cream/95 leading-relaxed">
-                The marsh is worth learning, not only fishing. Louisiana&apos;s coast is losing land. What remains still raises fish and softens storms. A slow day on the flats is one way to see why that water matters.
+                The marsh is worth learning, not only fishing. Louisiana&apos;s coast is losing land. What remains still raises fish and softens storms. Touring the marsh with Captain John is one of the best ways to show why conserving our resources for the next generation is so important.
               </p>
             </div>
 
@@ -127,14 +203,14 @@ export default function JohnMacMurrayGuide() {
                 Fly fishing instruction
               </p>
               <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed">
-                Capt. MacMurray is an FFI certified casting instructor with Fly Fishers International. He guides with a fly rod on the Louisiana marsh in the cool months, and on the Greater Yellowstone from April through September.
+                Captain John MacMurray is an FFI certified casting instructor with Fly Fishers International. He guides with a fly rod on the Louisiana marsh in the cool months, and on the Greater Yellowstone from April through September.
               </p>
             </div>
 
             <div className="glass-card--dark p-8 rounded-xl">
               <h3 className="font-display text-xl text-gold mb-2">Our resident fly fishing guide</h3>
               <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
-                When Bayou Charity talks about a fly rod, this is the guide we mean. Capt. John MacMurray of Approach Angling Co. is our resident expert: a licensed guide and an FFI certified casting instructor, on the water in both seasons of his year.
+                When Bayou Charity talks about a fly rod, this is the guide we mean. Captain John MacMurray of Approach Angling Co. is our resident expert: a licensed guide and an FFI certified casting instructor, on the water in both seasons of his year.
               </p>
               <p className="font-serif text-sm text-cream/95 leading-relaxed">
                 Fall and winter: Louisiana coastal marsh, redfish. April through September: Greater Yellowstone and Jackson Hole, Wyoming.
@@ -142,40 +218,57 @@ export default function JohnMacMurrayGuide() {
             </div>
 
             <div className="glass-card p-8 rounded-xl">
-              <h3 className="font-display text-xl text-green-deep dark:text-gold mb-2">Photos</h3>
-              <p className="font-serif text-sm text-text-mid dark:text-cream/80 leading-relaxed mb-4">
-                Photos of Capt. John MacMurray will go here once Kyle sends them.
-              </p>
-              {/* TODO: Kyle will provide gallery photos of Capt. John MacMurray. */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {['Gallery photo 1', 'Gallery photo 2', 'Gallery photo 3'].map((label) => (
-                  <div
-                    key={label}
-                    className="min-h-[140px] rounded-lg border border-dashed border-green-water/30 bg-cream dark:bg-green-deep/40 flex items-center justify-center text-center px-4"
-                    role="img"
-                    aria-label={`${label} coming soon`}
-                  >
-                    <span className="font-serif text-sm text-text-mid dark:text-cream/70">{label} — coming soon</span>
-                  </div>
-                ))}
+              <h3 className="font-display text-xl text-green-deep dark:text-gold mb-4">Photos</h3>
+              <div className="grid grid-cols-2 items-start gap-2">
+                <Image
+                  src="/images/guides/john-macmurray/marsh-pelicans.jpg"
+                  alt="White pelicans resting on a shell bar in the Louisiana marsh"
+                  width={1600}
+                  height={739}
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  className="col-span-2 h-auto w-full rounded-lg"
+                />
+                <div className="relative aspect-[3/4] overflow-hidden rounded-lg">
+                  <Image
+                    src="/images/guides/john-macmurray/marsh-shoreline.jpg"
+                    alt="Mangrove shoreline in the Louisiana marsh"
+                    fill
+                    sizes="(max-width: 768px) 45vw, 280px"
+                    className="object-cover"
+                  />
+                </div>
+                <GuideClip
+                  src="/images/guides/john-macmurray/flats-ride-loop.mp4"
+                  poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
+                  width={960}
+                  height={720}
+                  aspect="3 / 4"
+                  label="Kyle and Captain John MacMurray on the boat in the marsh"
+                />
+                <Image
+                  src="/images/guides/john-macmurray/john-redfish.jpg"
+                  alt="Captain John MacMurray holding a big redfish on the boat in the marsh"
+                  width={1600}
+                  height={901}
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  className="col-span-2 h-auto w-full rounded-lg"
+                />
               </div>
             </div>
 
             <div className="glass-card--dark p-8 rounded-xl">
-              <h3 className="font-display text-xl text-gold mb-2">Video</h3>
-              <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
-                A video of Capt. John MacMurray will go here once Kyle sends it.
-              </p>
-              {/* TODO: Kyle will provide a video of Capt. John MacMurray for this embed slot. */}
-              <div
-                className="aspect-video rounded-xl overflow-hidden border border-cream/20 flex flex-col items-center justify-center text-center px-6"
-                role="img"
-                aria-label="Video of Capt. John MacMurray coming soon"
-              >
-                <p className="font-display text-xl text-gold mb-2">Video coming soon</p>
-                <p className="font-serif text-sm text-cream/70">
-                  Embed slot. Kyle will provide the video.
-                </p>
+              <h3 className="font-display text-xl text-gold mb-4">Video</h3>
+              {/* Fly fishing intro with Captain John MacMurray. */}
+              <div className="aspect-video overflow-hidden rounded-lg">
+                <iframe
+                  className="h-full w-full"
+                  src="https://www.youtube-nocookie.com/embed/2kzhErXhj0c?cc_load_policy=0&rel=0&modestbranding=1&playsinline=1"
+                  title="Fly fishing intro with Captain John MacMurray"
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  loading="lazy"
+                />
               </div>
             </div>
 

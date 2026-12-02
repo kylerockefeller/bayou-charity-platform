@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { ZeffyEmbed } from '@/components/shared/ZeffyEmbed';
 import { PAYMENT_METHODS } from '@/lib/payments';
 
@@ -43,7 +44,7 @@ function PaymentChips() {
 function ImpactTiers() {
   const tiers = [
     { amount: '$50', description: 'Covers fuel for member-supported fishing trips' },
-    { amount: '$100', description: 'Covers a beginner\'s class and a day of dock fishing for a BFF family' },
+    { amount: '$100', description: 'Covers a catch and cook fishing day at the camp.' },
     { amount: '$250', description: 'Covers a parent and child fishing trip with a licensed guide' },
     { amount: '$500', description: 'Covers a family of 4 fishing trip with a licensed guide' },
   ];
@@ -69,10 +70,23 @@ function ImpactTiers() {
 // ─── Local Biz ────────────────────────────────────────────────────────────────
 
 function SupportMomAndPops() {
-  const partners = [
+  // All four cards share the compact half-and-half layout. Healing Waters uses
+  // the story photo of Captain Derrious Austin from operationhealingwaters.org,
+  // framed so his face and the shirt name fit the wide slot. The earlier
+  // downloads are unchanged. Three Flours is third-party. Sam's reuses the
+  // boats-page trawler. Slow Down Park is the Airbnb cover linked on that card.
+  const partners: {
+    title: string
+    image?: { src: string; alt: string; position?: string }
+    lines: { text: string; href?: string }[]
+  }[] = [
     {
-      emoji: '🎣',
       title: 'Operation Healing Waters / Reel O-Fishal Charters',
+      image: {
+        src: '/partners/operation-healing-waters-captain-crop.jpg',
+        alt: 'Captain Derrious Austin smiling with a redfish, Reel O-Fishal shirt visible',
+        position: 'object-center',
+      },
       lines: [
         { text: 'operationhealingwaters.org', href: 'https://operationhealingwaters.org' },
         { text: 'TikTok: @reelofishal', href: 'https://tiktok.com/@reelofishal' },
@@ -81,15 +95,33 @@ function SupportMomAndPops() {
       ],
     },
     {
-      emoji: '🦐',
       title: "Sam's Bait by You & Alligator Hunts",
+      image: {
+        src: '/Photos/Bait%20By%20You%20Hook%20it%20or%20Cook%20it%20(boat).jpg',
+        alt: 'Bait By You shrimp trawler at a bayou dock',
+      },
       lines: [
+        { text: 'Live shrimp · Thursday–Sunday · Wilkinson Canal' },
         { text: 'Capt. Sam Ronquille · 504-906-5812', href: 'tel:5049065812' },
       ],
     },
     {
-      emoji: '🛖',
+      title: 'Three Flours Sourdough',
+      image: {
+        src: '/partners/three-flours-sourdough.jpg',
+        alt: 'Sliced sourdough loaf from the Three Flours shop on Loafaly',
+      },
+      lines: [
+        { text: 'Local micro bakery owned by Kaitlyn DuCoing, from a military family · Gretna, LA' },
+        { text: 'Order on Loafaly', href: 'https://www.loafaly.com/shop/three-flours-sourdough' },
+      ],
+    },
+    {
       title: 'Slow Down Park: Fishing Camp & RV Park',
+      image: {
+        src: '/partners/slow-down-park.jpg',
+        alt: 'Raised camp house and dock at Deer Range Fishing Camp in Port Sulphur',
+      },
       lines: [
         { text: 'Book on Airbnb', href: 'https://www.airbnb.com/rooms/1207497072384874993?unique_share_id=d4ca4ef1-3aad-420e-91e4-b819b5f49ec8&viralityEntryPoint=1&s=76' },
         { text: 'Book on VRBO', href: 'https://www.vrbo.com/5132148?dateless=true' },
@@ -104,18 +136,34 @@ function SupportMomAndPops() {
       <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
         We channel a portion of all donations to support local Louisiana businesses that share our values. You can also support one of our partners directly:
       </p>
-      <div className="space-y-4">
-        {partners.map(({ emoji, title, lines }) => (
-          <div key={title} className="bg-cream dark:bg-green-deep/60 border border-green-water/20 dark:border-gold/20 rounded-xl flex gap-4 items-center p-4">
-            <span className="text-3xl shrink-0">{emoji}</span>
-            <div className="min-w-0">
-              <h4 className="font-display text-base text-green-deep dark:text-gold font-semibold mb-1 leading-snug">{title}</h4>
+      <div className="space-y-2">
+        {partners.map(({ title, image, lines }) => (
+          <div key={title} className="grid grid-cols-1 overflow-hidden bg-cream dark:bg-green-deep/60 border border-green-water/20 dark:border-gold/20 rounded-xl lg:grid-cols-2">
+            <div className="order-2 min-w-0 px-3 py-2 lg:order-1">
+              <h4 className="font-display text-sm text-green-deep dark:text-gold font-semibold leading-snug">{title}</h4>
               {lines.map(({ text, href }) => (
-                <a key={text} href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="font-serif text-sm text-amber hover:underline flex items-center min-h-[36px]">
-                  {text}
-                </a>
+                href ? (
+                  <a key={text} href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="font-serif text-xs leading-snug text-amber hover:underline block py-0.5">
+                    {text}
+                  </a>
+                ) : (
+                  <p key={text} className="font-serif text-xs leading-snug text-amber py-0.5">
+                    {text}
+                  </p>
+                )
               ))}
             </div>
+            {image && (
+              <div className="relative order-1 h-24 lg:order-2 lg:h-auto lg:min-h-[7.5rem]">
+                <Image
+                  src={image.src}
+                  alt={image.alt}
+                  fill
+                  className={`object-cover ${image.position ?? 'object-center'}`}
+                  sizes="(max-width: 1024px) 100vw, 280px"
+                />
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -170,7 +218,12 @@ function InKindSection() {
 // ─── Licensed Guides ──────────────────────────────────────────────────────────
 
 function LicensedGuides() {
-  const guides = [
+  const guides: {
+    title: string
+    captain: string
+    note?: string
+    lines: { text: string; href: string }[]
+  }[] = [
     {
       title: 'Reel O-Fishal Charters',
       captain: 'Capt. Derrious Austin',
@@ -197,13 +250,23 @@ function LicensedGuides() {
         { text: 'Meet our resident fly fishing guide', href: '/guides/john-macmurray' },
       ],
     },
+    {
+      title: 'Louisiana on the Fly, Captain Shane York',
+      captain: 'Myrtle Grove Marina, Port Sulphur',
+      note: 'Veteran master captain · inshore redfish & speckled trout, sight and fly fishing',
+      lines: [
+        { text: 'Book at Louisiana on the Fly', href: 'https://www.louisianaonthefly.com/' },
+        { text: '504-232-7514', href: 'tel:5042327514' },
+        { text: 'gripping_lips_fishing@yahoo.com', href: 'mailto:gripping_lips_fishing@yahoo.com' },
+      ],
+    },
   ];
 
   return (
     <div>
       <h3 className="font-display text-xl text-gold mb-2">Licensed Fishing Guides</h3>
       <p className="font-serif text-sm text-cream/95 leading-relaxed mb-4">
-        These trusted guides support BFF&apos;s mission and offer exceptional Louisiana fishing experiences.
+        These trusted guides support our mission and offer exceptional Louisiana fishing experiences. Booking with them supports local mom-and-pop businesses.
       </p>
       <div className="bg-amber/10 border border-amber/30 rounded-xl p-4 mb-4">
         <p className="font-serif text-sm text-cream leading-relaxed">
@@ -218,13 +281,16 @@ function LicensedGuides() {
         </Link>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {guides.map(({ title, captain, lines }) => (
+        {guides.map(({ title, captain, note, lines }) => (
           <div
             key={title}
             className="glass-card--dark p-4 hover:border-amber transition-colors"
           >
             <h4 className="font-display text-base text-cream font-semibold mb-0.5">{title}</h4>
             <p className="font-serif text-xs text-cream/80 mb-2">{captain}</p>
+            {note ? (
+              <p className="font-serif text-xs text-cream/80 mb-2">{note}</p>
+            ) : null}
             {lines.map(({ text, href }) => (
               <p key={text} className="font-serif text-sm">
                 <a
@@ -301,7 +367,7 @@ export default function Donate() {
             <ImpactTiers />
 
             {/* Support Mom & Pops */}
-            <div className="glass-card--dark p-8 rounded-xl">
+            <div className="glass-card--dark p-4 rounded-xl">
               <SupportMomAndPops />
             </div>
 

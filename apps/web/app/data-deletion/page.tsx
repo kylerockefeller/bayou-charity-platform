@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 export const metadata = {
   title: 'Data Deletion — Bayou Charity',
-  description: 'Request deletion of your Bayou Family Fishing member data.',
+  description: 'Request deletion of your Bayou Charity member data.',
 }
 
 export default function DataDeletionPage() {
@@ -16,7 +16,7 @@ export default function DataDeletionPage() {
           </h1>
 
           <p className="font-serif text-text-dark dark:text-cream mb-10 leading-relaxed">
-            If you used Facebook or Google to log in to the Bayou Family Fishing
+            If you used Facebook or Google to log in to the Bayou Charity
             member portal, you can request deletion of your account and all
             associated data at any time. Requests are processed within 30 days.
           </p>
@@ -41,8 +41,8 @@ export default function DataDeletionPage() {
             </h2>
             <p className="font-serif text-text-dark dark:text-cream leading-relaxed">
               Donations made through Zeffy are managed on a separate platform
-              with separate records. Requesting deletion of your Bayou Family
-              Fishing account does not affect any donation history or receipts
+              with separate records. Requesting deletion of your Bayou Charity
+              account does not affect any donation history or receipts
               held by Zeffy.
             </p>
           </section>
@@ -76,7 +76,7 @@ export default function DataDeletionPage() {
               Contact
             </h2>
             <address className="font-serif text-text-dark dark:text-cream not-italic leading-relaxed space-y-1">
-              <p className="font-semibold">Bayou Family Fishing &amp; Charity</p>
+              <p className="font-semibold">Bayou Charity</p>
               <p>
                 <a
                   href="mailto:kyle@bayoucharity.org"

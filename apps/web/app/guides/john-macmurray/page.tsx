@@ -6,20 +6,20 @@ import JohnMacMurrayGuide from '@/components/guides/john-macmurray';
 import PageBackground from '@/components/shared/PageBackground';
 
 export const metadata: Metadata = {
-  title: 'Capt. John MacMurray — Approach Angling Co.',
+  title: 'Captain John MacMurray — Approach Angling Co.',
   description:
-    'Bayou Charity’s resident fly fishing guide. Licensed guide and FFI certified casting instructor. Louisiana coastal marsh in fall and winter; Greater Yellowstone from April through September.',
+    'Captain John MacMurray, Bayou Charity’s resident fly fishing guide. Licensed guide and FFI certified casting instructor. Louisiana coastal marsh in fall and winter; Greater Yellowstone from April through September.',
   openGraph: {
-    title: 'Capt. John MacMurray — Approach Angling Co.',
+    title: 'Captain John MacMurray — Approach Angling Co.',
     description:
-      'Bayou Charity’s resident fly fishing guide. Licensed guide and FFI certified casting instructor.',
+      'Captain John MacMurray, Bayou Charity’s resident fly fishing guide. Licensed guide and FFI certified casting instructor.',
     url: 'https://bayoucharity.org/guides/john-macmurray',
     images: [
       {
         url: 'https://bayoucharity.org/Photos/skyline-og.jpg',
         width: 1920,
         height: 887,
-        alt: 'Golden hour over the Louisiana bayou — Bayou Family Fishing',
+        alt: 'Golden hour over the Louisiana bayou — Bayou Charity',
       },
     ],
     type: 'website',

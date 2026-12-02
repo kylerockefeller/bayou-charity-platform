@@ -49,7 +49,7 @@ export default function About() {
       <section className="relative w-full h-64 md:h-80 overflow-hidden">
         <Image
           src="/Photos/who we are.jpg"
-          alt="Who We Are — Bayou Family Fishing community"
+          alt="Who We Are — Bayou Charity community"
           fill
           className="object-cover object-center"
           priority
@@ -216,7 +216,7 @@ export default function About() {
                 Press &amp; Media
               </h3>
               <p className="font-serif text-sm text-text-mid dark:text-cream/80 leading-relaxed">
-                Covering Louisiana nonprofits or outdoor culture? We&apos;d love to share the Bayou Family Fishing story.
+                Covering Louisiana nonprofits or outdoor culture? We&apos;d love to tell you the Bayou Charity story.
               </p>
               <Link
                 href="mailto:kyle.rockefeller@bayoucharity.org?subject=Press%20Inquiry"

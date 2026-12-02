@@ -3,6 +3,35 @@ import bundleAnalyzer from '@next/bundle-analyzer';
 
 const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'true' });
 
+// Report-only until members map tiles, Zeffy frames, OAuth, and photo
+// crops have been checked in a browser. frame-src includes the guide embed.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://unpkg.com",
+  "img-src 'self' blob: data: https://*.supabase.co https://server.arcgisonline.com https://tile.openstreetmap.org https://gis.charttools.noaa.gov https://*.googleusercontent.com https://*.fbcdn.net https://platform-lookaside.fbsbx.com https://unpkg.com",
+  "media-src 'self' blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://nominatim.openstreetmap.org https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io",
+  "frame-src 'self' https://www.youtube-nocookie.com https://www.zeffy.com",
+  "frame-ancestors 'self'",
+  "worker-src 'self' blob:",
+  "form-action 'self'",
+].join('; ');
+
+const SECURITY_HEADERS = [
+  { key: 'Content-Security-Policy-Report-Only', value: CONTENT_SECURITY_POLICY },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=(self), payment=(self "https://www.zeffy.com"), usb=()',
+  },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   webpack(config, { isServer }) {
@@ -45,6 +74,18 @@ const nextConfig = {
       },
       {
         protocol: 'https',
+        hostname: 'sycwrikoirwwqnqtznru.supabase.co',
+        port: '',
+        pathname: '/storage/v1/object/public/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'sycwrikoirwwqnqtznru.supabase.co',
+        port: '',
+        pathname: '/storage/v1/object/sign/**',
+      },
+      {
+        protocol: 'https',
         hostname: 'lh3.googleusercontent.com',
       },
       {
@@ -62,12 +103,36 @@ const nextConfig = {
     ],
   },
   transpilePackages: ['@bayou/ui', '@bayou/supabase'],
+  outputFileTracingIncludes: {
+    '/api/share-image': [
+      './lib/share/fonts/**/*',
+      './public/brand/bayou-charity-logo-light-text.png',
+    ],
+    '/api/preview/forecast-card': [
+      './lib/share/fonts/**/*',
+      './public/brand/bayou-charity-logo-light-text.png',
+      './public/Photos/Skyline Marsh golden hue.jpg',
+    ],
+  },
   async headers() {
     return [
+      {
+        // Enforced clickjacking, sniffing, and referrer limits. The CSP below
+        // is report-only: members maps, Zeffy, OAuth, and photo crops were not
+        // fully exercised, so a blocking policy could take those pages down.
+        source: '/(.*)',
+        headers: SECURITY_HEADERS,
+      },
       {
         source: '/_next/image',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
+      {
+        source: '/preview/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
         ],
       },
     ];

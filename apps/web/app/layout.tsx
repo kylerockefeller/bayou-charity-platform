@@ -27,7 +27,7 @@ const caveat = Caveat({
 
 export const metadata: Metadata = {
   title: 'Bayou Charity',
-  description: 'Bayou Family Fishing — Louisiana fishing charity dedicated to community and conservation.',
+  description: 'Bayou Charity — Louisiana fishing charity dedicated to community and conservation.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -35,11 +35,15 @@ export const metadata: Metadata = {
     title: 'Bayou Charity',
   },
   icons: {
-    apple: '/icons/apple-touch-icon.png',
-    icon: [{ url: '/icons/favicon-32x32.png', sizes: '32x32', type: 'image/png' }],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icons/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/icons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+    ],
   },
   openGraph: {
-    title: 'Bayou Family Fishing',
+    title: 'Bayou Charity',
     description: 'Louisiana fishing charity taking veterans and underserved youth fishing in the bayous of Plaquemines Parish.',
     url: 'https://bayoucharity.org',
     siteName: 'Bayou Charity',
@@ -48,7 +52,7 @@ export const metadata: Metadata = {
         url: 'https://bayoucharity.org/Photos/skyline-og.jpg',
         width: 1920,
         height: 887,
-        alt: 'Golden hour over the Louisiana bayou — Bayou Family Fishing',
+        alt: 'Golden hour over the Louisiana bayou — Bayou Charity',
       },
     ],
     locale: 'en_US',
@@ -56,7 +60,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Bayou Family Fishing',
+    title: 'Bayou Charity',
     description: 'Louisiana fishing charity taking veterans and underserved youth fishing in the bayous of Plaquemines Parish.',
     images: ['https://bayoucharity.org/Photos/skyline-og.jpg'],
   },

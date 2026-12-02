@@ -9,8 +9,8 @@ import PageBackground from '@/components/shared/PageBackground';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Gallery — Bayou Family Fishing',
-  description: 'Life on the bayou — photos and videos from Bayou Family Fishing club events, fishing trips, and community gatherings.',
+  title: 'Gallery — Bayou Charity',
+  description: 'Life on the bayou — photos and videos from Bayou Charity club events, fishing trips, and community gatherings.',
 };
 
 export default function GalleryPage() {

@@ -263,7 +263,7 @@ function MapSection() {
           className="text-center text-xs text-text-mid dark:text-cream/60 mt-3"
           style={{ fontFamily: "'Lora', serif" }}
         >
-          Tiles © Esri
+          © Esri, USGS, NOAA
         </p>
         </div>
       </div>

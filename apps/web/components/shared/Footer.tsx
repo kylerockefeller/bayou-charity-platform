@@ -9,6 +9,7 @@
  * Token dependency: Requires Phase 0 tailwind.config.ts tokens.
  */
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { Facebook, Twitter, Instagram } from 'lucide-react'
 import { PAYMENT_METHODS } from '@/lib/payments'
@@ -23,6 +24,7 @@ const NAV_LINKS = [
   { href: '/innisfree', label: 'INNISFREE'  },
   { href: '/volunteer', label: 'Volunteer'  },
   { href: '/donate',    label: 'Donate'     },
+  { href: '/shop',      label: 'Shop'       },
   { href: '/members',   label: 'Members'    },
 ] as const
 
@@ -64,27 +66,22 @@ export default function Footer() {
 
           {/* ── Column 1: Brand ──────────────────────────────────────── */}
           <div>
-            <div className="mb-4">
-              <span
-                className="text-xs tracking-widest uppercase"
-                style={{ fontFamily: "'Caveat', cursive", color: '#c9a84c', letterSpacing: '3px' }}
-              >
-                Bayou Charity
-              </span>
-              <h2
-                className="text-xl font-bold text-white mt-1"
-                style={{ fontFamily: "'Playfair Display', serif" }}
-              >
-                Bayou Family Fishing
-              </h2>
-            </div>
+            <h2 className="mb-4">
+              <Image
+                src="/brand/bayou-charity-logo-light-text.png"
+                alt="Bayou Charity"
+                width={1600}
+                height={448}
+                sizes="180px"
+                className="h-11 w-auto"
+              />
+            </h2>
 
             <p
               className="text-sm leading-relaxed mb-6"
               style={{ fontFamily: "'Lora', serif", color: 'rgba(238,246,251,0.65)' }}
             >
-              Keepin&apos; the bayou alive — one family, one boat, one cast at a
-              time. We are a Registered Louisiana Non-Profit Corporation and 501c3 applicant.
+              Coastal living is hard work, but the rewards are plenty. Our mission is to share our way of life with those who serve our nation and our communities. We are a registered nonprofit, registered Louisiana nonprofit corporation.
             </p>
 
             {/* Social icons */}
@@ -204,16 +201,14 @@ export default function Footer() {
               Donate Now
             </Link>
 
-            {/* Same list as the donate page chips — data lives in lib/payments.ts
-                (this footer once linked a different PayPal URL than /donate).
-                Apple Cash has no web link, so it falls back to a mailto. */}
+            {/* Web payment links from lib/payments.ts, the same handles as /donate. */}
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
-              {PAYMENT_METHODS.map(({ label, handle, href }) => (
+              {PAYMENT_METHODS.filter((method): method is typeof method & { href: string } => method.href !== null).map(({ label, handle, href }) => (
                 <a
                   key={label}
-                  href={href ?? `mailto:${handle}`}
-                  target={href ? '_blank' : undefined}
-                  rel={href ? 'noopener noreferrer' : undefined}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-xs transition-colors duration-200"
                   style={{ fontFamily: "'Lora', serif", color: 'rgba(238,246,251,0.6)' }}
                   onMouseEnter={e => (e.currentTarget.style.color = 'rgba(238,246,251,0.85)')}
@@ -235,7 +230,7 @@ export default function Footer() {
             className="text-xs"
             style={{ fontFamily: "'Lora', serif", color: 'rgba(238,246,251,0.6)' }}
           >
-            © {year} Bayou Family Fishing · Bayou Charity · Registered Louisiana Non-Profit Corporation
+            © {year} Bayou Charity · Registered Louisiana Non-Profit Corporation
           </p>
 
           <nav aria-label="Legal links">

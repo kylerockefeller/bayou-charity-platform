@@ -8,9 +8,10 @@ import type { Database } from '@bayou/supabase/types';
 import { colors } from '@bayou/ui/tokens';
 import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
 import { optimizedImageSrc } from '@/lib/images';
-import { normalizePinCrop } from '@/lib/pin-crop';
+import { normalizePinCrop, placePinImage } from '@/lib/pin-crop';
 import { PinCropEditor } from '@/components/members/PinCropEditor';
 import { removePinPhotoByUrl, removeUploadedPinPhoto, uploadPinPhoto } from '@/lib/pin-photo';
+import { PhotoShare } from '@/components/share/PhotoShare';
 
 interface LeafletDivElement extends HTMLDivElement {
   _leaflet_id?: number;
@@ -31,6 +32,7 @@ declare global {
   interface Window {
     __deletePin?: (id: string, photoUrl: string | null) => Promise<void>;
     __editPinCrop?: (id: string) => void;
+    __sharePin?: (id: string) => void;
   }
 }
 
@@ -72,6 +74,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [cropPinId, setCropPinId] = useState<string | null>(null);
+  const [sharePinId, setSharePinId] = useState<string | null>(null);
   const pendingMarkerRef = useRef<unknown>(null);
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -173,19 +176,46 @@ export function PinsMap({ userId, role }: PinsMapProps) {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         maxZoom: 19,
       });
-      // NOAAChartDisplay on this host returns an empty image for Barataria Bay.
-      // The ENC coastal WMS (layer 0) returns a real chart PNG for ~29.4,-89.9.
+      // NOAA MCS NOAAChartDisplay groups. Layer 0 is only "Information about
+      // the chart display" (unsymbolized land and water). The chart itself is:
+      // 1 features, 2 depths, 3 seabed, 4 traffic, 5 special areas,
+      // 6 buoys/beacons/lights, 7 services.
+      // Native tiles stop at 17; zoom 18 upscales those instead of requesting
+      // a level the service does not draw.
       const nautical = L.tileLayer.wms(
-        'https://gis.charttools.noaa.gov/arcgis/services/encdirect/enc_coastal/MapServer/WMSServer',
+        'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/NOAAChartDisplay/MapServer/exts/MaritimeChartService/WMSServer',
         {
-          layers: '0',
+          layers: '1,2,3,4,5,6,7',
           format: 'image/png',
           transparent: false,
           version: '1.1.1',
           attribution: 'NOAA Office of Coast Survey ENC &mdash; Not for navigation',
-          maxZoom: 16,
+          maxZoom: 18,
+          maxNativeZoom: 17,
+          updateWhenIdle: true,
+          keepBuffer: 2,
+          tileSize: 512,
+          zoomOffset: -1,
         }
       );
+      const tileRetries = new WeakMap<HTMLImageElement, number>();
+      nautical.on('tileerror', (event: L.TileErrorEvent) => {
+        const tile = event.tile as HTMLImageElement;
+        const attempts = tileRetries.get(tile) ?? 0;
+        if (attempts >= 2) return;
+        const next = attempts + 1;
+        tileRetries.set(tile, next);
+        window.setTimeout(() => {
+          if (!tile.isConnected) return;
+          try {
+            const url = new URL(tile.src);
+            url.searchParams.set('retry', String(next));
+            tile.src = url.toString();
+          } catch {
+            // Leave the failed tile in place.
+          }
+        }, 400 * next);
+      });
 
       const baseLayers: Record<string, L.TileLayer | L.TileLayer.WMS> = {
         Satellite: satellite,
@@ -236,7 +266,11 @@ export function PinsMap({ userId, role }: PinsMapProps) {
 
   useEffect(() => {
     window.__editPinCrop = (id: string) => setCropPinId(id);
-    return () => { delete window.__editPinCrop; };
+    window.__sharePin = (id: string) => setSharePinId(id);
+    return () => {
+      delete window.__editPinCrop;
+      delete window.__sharePin;
+    };
   }, []);
 
   // Wire window.__deletePin for popup delete buttons
@@ -288,11 +322,13 @@ export function PinsMap({ userId, role }: PinsMapProps) {
             if (url.protocol === 'https:') {
               const crop = normalizePinCrop(pin);
               const frame = document.createElement('div');
-              frame.style.cssText = 'width:100%;aspect-ratio:2/1;overflow:hidden;border-radius:8px;margin-bottom:6px;';
+              frame.style.cssText = 'position:relative;width:100%;aspect-ratio:2/1;overflow:hidden;border-radius:8px;margin-bottom:6px;';
               const img = document.createElement('img');
-              img.src = optimizedImageSrc(pin.photo_url, 640);
               img.alt = pin.caption ?? 'Catch photo';
-              img.style.cssText = `width:100%;height:100%;object-fit:cover;object-position:${crop.x}% ${crop.y}%;transform:scale(${crop.zoom});transform-origin:${crop.x}% ${crop.y}%;`;
+              const place = () => placePinImage(img, frame, crop);
+              img.addEventListener('load', place);
+              img.src = optimizedImageSrc(pin.photo_url, 640);
+              if (img.complete) place();
               frame.appendChild(img);
               popupEl.appendChild(frame);
             }
@@ -321,6 +357,14 @@ export function PinsMap({ userId, role }: PinsMapProps) {
           popupEl.appendChild(deleteBtn);
         }
 
+        if (pin.photo_url && (pin.user_id === userId || role === 'admin')) {
+          const shareBtn = document.createElement('button');
+          shareBtn.textContent = 'Share';
+          shareBtn.style.cssText = 'margin-top:6px;margin-left:6px;padding:3px 10px;background:#c9a227;color:#301d0e;border:none;border-radius:12px;font-family:serif;font-size:11px;cursor:pointer';
+          shareBtn.onclick = () => window.__sharePin?.(pin.id);
+          popupEl.appendChild(shareBtn);
+        }
+
         if (role === 'admin' && pin.photo_url) {
           popupEl.appendChild(document.createElement('br'));
           const cropBtn = document.createElement('button');
@@ -332,6 +376,11 @@ export function PinsMap({ userId, role }: PinsMapProps) {
 
         const marker = L.marker([pin.lat, pin.lng], { icon, pane: 'pins' });
         marker.bindPopup(popupEl);
+        if (pin.photo_url) marker.on('popupopen', () => {
+          const photo = popupEl.querySelector('img');
+          const photoFrame = photo?.parentElement;
+          if (photo && photoFrame) placePinImage(photo, photoFrame, normalizePinCrop(pin));
+        });
         pinsGroup.addLayer(marker);
       });
     });
@@ -472,6 +521,14 @@ export function PinsMap({ userId, role }: PinsMapProps) {
 
   const fisherMapUrl = `https://fishermap.org/?lat=${mapCenter.lat.toFixed(4)}&lng=${mapCenter.lng.toFixed(4)}&zoom=${mapZoom}`;
 
+  function openCatchForm() {
+    handleRequestGeolocation();
+    setShowDropForm(true);
+    window.setTimeout(() => {
+      document.getElementById('drop-pin-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 50);
+  }
+
   return (
     <div className="space-y-4">
       <style>{`
@@ -480,6 +537,38 @@ export function PinsMap({ userId, role }: PinsMapProps) {
           50% { transform: scale(1.15); opacity: 0.85; }
         }
       `}</style>
+      <section className="rounded-2xl border border-gold/30 bg-gradient-to-br from-cream to-amber/10 dark:from-green-deep/70 dark:to-green-water/20 px-5 py-5 md:px-6 md:py-6">
+        <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+          <span aria-hidden="true" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber/15 text-amber">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" strokeLinejoin="round" />
+              <circle cx="12" cy="10" r="2.2" />
+            </svg>
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-2xl md:text-3xl text-green-deep dark:text-cream">Put your catch on the map</h2>
+            <p className="font-serif text-sm md:text-base text-text-dark dark:text-cream/85 mt-2">
+              Every photo you pin helps build our community fishing almanac. Snap it, pin it, share it.
+            </p>
+            <p className="font-serif text-sm text-text-dark dark:text-cream/85 mt-2">
+              When you post a photo or share a catch, tell us what you saw on the water: wind, water clarity, tide, bait, and what was biting. Your report helps every member fish smarter.
+            </p>
+            <p className="mt-3">
+              <span className="inline-block rounded-full bg-amber px-3 py-1 font-serif text-xs font-semibold text-white">Coming in future seasons</span>
+            </p>
+            <p className="font-serif text-sm text-text-dark dark:text-cream/85 mt-2">
+              In the years ahead, you&apos;ll be able to flip between seasons and see where fish were biting that time of year.
+            </p>
+            <button
+              type="button"
+              onClick={openCatchForm}
+              className="mt-4 w-full sm:w-auto px-5 py-2.5 bg-amber hover:bg-amber/90 text-white font-serif text-sm rounded-full transition-all hover:scale-[1.02]"
+            >
+              Drop a pin &amp; post a catch
+            </button>
+          </div>
+        </div>
+      </section>
       {/* Season + year filters */}
       <div className="flex flex-wrap gap-2 items-center">
         <div className="flex gap-1 flex-wrap">
@@ -559,7 +648,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
       {/* Actions row */}
       <div className="flex flex-wrap gap-3 items-center justify-between">
         <button
-          onClick={() => { handleRequestGeolocation(); setShowDropForm(true); }}
+          onClick={openCatchForm}
           className="px-4 py-2 bg-amber hover:bg-amber/90 text-white font-serif text-sm rounded-full transition-all hover:scale-[1.02]"
         >
           + Drop a Pin &amp; Post a Catch
@@ -581,9 +670,13 @@ export function PinsMap({ userId, role }: PinsMapProps) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
+            id="drop-pin-form"
             className="bg-white dark:bg-green-water rounded-2xl p-5 border border-gold/10 space-y-3"
           >
             <h3 className="font-display text-lg text-green-deep dark:text-cream">Drop a Pin</h3>
+            <p className="font-serif text-sm text-text-mid dark:text-cream/70">
+              When you post a photo or share a catch, tell us what you saw on the water: wind, water clarity, tide, bait, and what was biting. Your report helps every member fish smarter.
+            </p>
             {clickedLatLng && (
               <p className="text-xs text-text-mid dark:text-cream/60 font-serif">
                 Location: {clickedLatLng.lat.toFixed(4)}, {clickedLatLng.lng.toFixed(4)}
@@ -591,7 +684,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
             )}
             <input
               type="text"
-              placeholder="What'd you catch? (e.g. Redfish)"
+              placeholder="What did you see out there? Wind, water, tide, what was biting..."
               value={newPin.caption}
               onChange={(e) => setNewPin((p) => ({ ...p, caption: e.target.value }))}
               className="w-full bg-cream dark:bg-green-deep/60 rounded-xl px-4 py-2.5 font-serif text-text-dark dark:text-cream text-sm focus:outline-none focus:ring-2 focus:ring-amber/40"
@@ -662,6 +755,14 @@ export function PinsMap({ userId, role }: PinsMapProps) {
           </motion.div>
         )}
       </AnimatePresence>
+      {sharePinId && (
+        <div className="fixed bottom-4 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-3 rounded-full bg-white px-4 py-2 shadow-lg dark:bg-green-deep">
+          <PhotoShare kind="pin" id={sharePinId} />
+          <button type="button" onClick={() => setSharePinId(null)} className="font-serif text-sm text-text-mid">
+            Close
+          </button>
+        </div>
+      )}
       {cropPinId && (() => {
         const pin = pins.find((item) => item.id === cropPinId && item.photo_url);
         if (!pin?.photo_url) return null;

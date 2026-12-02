@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Home — Bayou Family Fishing
+ * Home — Bayou Charity
  * CSS animations replace framer-motion to keep it off the home page critical path.
  */
 
@@ -55,22 +55,16 @@ function Hero() {
       className="relative h-screen min-h-[600px] flex items-center justify-center"
     >
       <div className="relative z-10 text-center px-4 max-w-4xl mx-auto pt-16">
-        <span
-          className="anim-letter block text-xs uppercase tracking-[0.4em] mb-4 text-gold"
-          style={{ fontFamily: "'Caveat', cursive", fontSize: '1rem' }}
-        >
-          Bayou Charity
-        </span>
-
-        <h1
-          className="anim-fade-up text-5xl md:text-7xl font-bold text-white mb-6 leading-tight"
-          style={{
-            fontFamily: "'Playfair Display', serif",
-            textShadow: '0 2px 16px rgba(13,43,62,0.7)',
-            animationDelay: '0.2s',
-          }}
-        >
-          Bayou Family Fishing
+        <h1 className="anim-fade-up mb-6" style={{ animationDelay: '0.2s' }}>
+          <Image
+            src="/brand/bayou-charity-logo-light-text.png"
+            alt="Bayou Charity"
+            width={1600}
+            height={448}
+            priority
+            sizes="(max-width: 479px) 280px, (max-width: 767px) 400px, 520px"
+            className="mx-auto h-auto w-full max-w-[280px] min-[480px]:max-w-[400px] md:max-w-[520px] drop-shadow-[0_8px_28px_rgba(0,0,0,0.55)]"
+          />
         </h1>
 
         <p
@@ -211,7 +205,7 @@ const SERVICES = [
     title: 'Members',
     icon: '🤝',
     description:
-      'BFF members can access boats, attend events, get discounts on charters, and support our community.',
+      'Bayou Charity members can access boats, attend events, get discounts on charters, and support our community.',
     href: '/members',
     cta: 'Join the Club',
   },
@@ -227,7 +221,7 @@ const SERVICES = [
     title: 'Boating Experiences',
     icon: '⛵',
     description:
-      'Love boats? Learn what it takes to keep our fleet running and help us grow the BFF family.',
+      'Love boats? Learn what it takes to keep our fleet running and help us grow the Bayou Charity family.',
     href: '/boats',
     cta: 'See the Fleet',
   },
@@ -243,7 +237,7 @@ const SERVICES = [
     title: 'Donate',
     icon: '❤️',
     description:
-      'Support Bayou Family Fishing or one of our partner local businesses with a direct contribution.',
+      'Support Bayou Charity or one of our partner local businesses with a direct contribution.',
     href: '/donate',
     cta: 'Support Us',
   },
@@ -344,7 +338,7 @@ function InnisfreTeaser() {
             className="text-4xl md:text-6xl font-bold text-white mb-6 leading-tight"
             style={{ fontFamily: "'Playfair Display', serif", textShadow: '0 2px 16px rgba(13,43,62,0.6)' }}
           >
-            We just bought land.
+            Our New Camp.
           </h2>
         </FadeIn>
         <FadeIn delay={0.25}>
@@ -358,14 +352,14 @@ function InnisfreTeaser() {
         </FadeIn>
         <FadeIn delay={0.35}>
           <Link
-            href="/innisfree"
-            className="inline-block px-8 py-3 rounded-full font-semibold text-white transition-all duration-200 hover:scale-105 bg-amber"
+            href="/volunteer"
+            className="inline-block max-w-full whitespace-normal px-8 py-3 rounded-full font-semibold text-white leading-snug transition-all duration-200 hover:scale-105 bg-amber"
             style={{
               fontFamily: "'Lora', serif",
               boxShadow: '0 0 28px rgba(232,146,58,0.45)',
             }}
           >
-            See INNISFREE →
+            Phase one is underway. Click here to follow or join our efforts.
           </Link>
         </FadeIn>
       </div>
@@ -385,7 +379,7 @@ function WhoWeAre() {
               <div className="relative aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl">
                 <Image
                   src="/Photos/who we are.jpg"
-                  alt="Bayou Family Fishing members on the water"
+                  alt="Bayou Charity members on the water"
                   fill
                   className="object-cover"
                 />
@@ -402,7 +396,7 @@ function WhoWeAre() {
                 className="text-3xl md:text-4xl font-bold text-green-deep dark:text-cream mb-6 leading-snug"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
-                Keeping the bayou alive — one family, one boat, one cast at a time.
+                Supporting those who serve.
               </h2>
               <blockquote
                 className="text-text-mid dark:text-cream/70 leading-relaxed mb-2 italic border-l-4 border-amber/50 pl-4"

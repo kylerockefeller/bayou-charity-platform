@@ -5,10 +5,12 @@ import { createClient } from '@bayou/supabase';
 import Image from 'next/image';
 import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
 import { MemberLoadError } from '@/lib/member-session';
-import { isMissingCropColumn, normalizePinCrop, pinCropStyle, PIN_PHOTO_ASPECT } from '@/lib/pin-crop';
-import { PinCropEditor } from '@/components/members/PinCropEditor';
+import { isMissingCropColumn, normalizePinCrop } from '@/lib/pin-crop';
+import { optimizedImageSrc } from '@/lib/images';
+import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEditor';
 import { removeUploadedPinPhoto, uploadPinPhoto } from '@/lib/pin-photo';
 import { backfillArchived } from '@/lib/backfill';
+import { PhotoShare } from '@/components/share/PhotoShare';
 
 const WeatherWidget = React.lazy(() => import('./community/WeatherWidget'));
 
@@ -240,7 +242,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
   }
 
   if (loading) return (
-    <div className="grid grid-cols-1 md:grid-cols-[1fr_320px] gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,36rem)_320px] justify-center gap-6">
       <div className="space-y-4">
         {[1,2,3].map(i => (
           <div key={i} className="bg-white dark:bg-green-deep/30 rounded-2xl border border-green-water/20 shadow-sm overflow-hidden animate-pulse">
@@ -251,7 +253,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
                 <div className="h-2.5 w-24 rounded bg-green-water/10" />
               </div>
             </div>
-            <div className="h-36 bg-green-water/10 mx-4 mb-4 rounded-xl" />
+            <div className="aspect-[4/3] w-full bg-green-water/10" />
             <div className="h-3 w-3/4 bg-green-water/10 rounded mx-4 mb-4" />
           </div>
         ))}
@@ -271,7 +273,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
 
   return (
     <>
-    <div className="grid grid-cols-1 md:grid-cols-[1fr_320px] gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,36rem)_320px] justify-center gap-6">
       {/* Feed — Left */}
       <div className="space-y-6 min-w-0">
         {pins.length === 0 && (
@@ -309,17 +311,13 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
             {/* Photo */}
             {pin.photo_url && (
               <div
-                className="relative w-full cursor-pointer overflow-hidden"
-                style={{ aspectRatio: PIN_PHOTO_ASPECT }}
+                className="relative aspect-[4/3] w-full cursor-pointer overflow-hidden"
                 onClick={() => setExpandedPhoto(pin)}
               >
-                <Image
-                  src={pin.photo_url}
+                <CroppedPinPhoto
+                  src={optimizedImageSrc(pin.photo_url, 1200)}
                   alt={pin.caption ?? 'catch photo'}
-                  fill
-                  className="object-cover"
-                  style={pinCropStyle(normalizePinCrop(pin))}
-                  sizes="(max-width: 768px) 100vw, 600px"
+                  crop={normalizePinCrop(pin)}
                 />
               </div>
             )}
@@ -360,25 +358,11 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
               </span>
             </div>
 
-            {/* Share */}
-            <div className="flex items-center gap-1 px-3 py-1.5 border-t border-green-water/10">
-              <span className="text-xs text-text-mid mr-1">Share</span>
-              <button
-                onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.origin + '/members/feed#' + pin.id)}`, '_blank', 'width=600,height=400')}
-                className="text-xs text-text-mid hover:text-amber px-1.5 py-1 rounded transition-colors"
-                aria-label="Share on Facebook"
-              >FB</button>
-              <button
-                onClick={() => window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.origin + '/members/feed#' + pin.id)}&text=${encodeURIComponent((pin.profiles?.display_name ?? 'A member') + ' caught ' + (pin.species ?? 'a fish') + ' at Bayou Family Fishing!')}`, '_blank', 'width=600,height=400')}
-                className="text-xs text-text-mid hover:text-amber px-1.5 py-1 rounded transition-colors"
-                aria-label="Share on X"
-              >X</button>
-              <button
-                onClick={() => { navigator.clipboard.writeText(window.location.origin + '/members/feed#' + pin.id); }}
-                className="text-xs text-text-mid hover:text-amber px-1.5 py-1 rounded transition-colors"
-                aria-label="Copy link"
-              >Link</button>
-            </div>
+            {pin.photo_url && userId === pin.user_id && (
+              <div className="flex items-center gap-1 px-3 py-1.5 border-t border-green-water/10">
+                <PhotoShare kind="pin" id={pin.id} />
+              </div>
+            )}
           </article>
         ))}
       </div>
@@ -433,6 +417,9 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
           {/* Quick Post */}
           <div className="bg-white dark:bg-green-water/15 rounded-xl border border-green-water/20 dark:border-green-water/30 p-4 shadow-[0_1px_6px_rgba(13,43,62,0.06)] overflow-hidden">
             <h3 className="font-playfair text-[0.85rem] text-gold mb-3 pb-[0.4rem] border-b border-green-water/20 dark:border-green-water/30 flex items-center gap-[0.4rem]">Quick Post</h3>
+            <p className="font-serif text-xs text-text-mid dark:text-cream/70 mb-2">
+              When you post a photo or share a catch, tell us what you saw on the water: wind, water clarity, tide, bait, and what was biting. Your report helps every member fish smarter.
+            </p>
             <div className="space-y-2">
               <div>
                 <label className="block text-xs font-semibold text-text-mid dark:text-cream/60 mb-1" htmlFor="qp-caption">What&apos;d you catch today?</label>
@@ -443,7 +430,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
                   value={caption}
                   onChange={e => setCaption(e.target.value)}
                   maxLength={280}
-                  placeholder="What'd you catch today?"
+                  placeholder="What did you see out there? Wind, water, tide, what was biting..."
                 />
               </div>
               <div className="flex gap-2 items-center">
@@ -504,17 +491,13 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
         onClick={() => setExpandedPhoto(null)}
       >
         <div
-          className="relative w-full max-w-3xl overflow-hidden rounded-xl"
-          style={{ aspectRatio: PIN_PHOTO_ASPECT }}
+          className="relative aspect-[4/3] w-full max-w-2xl overflow-hidden rounded-xl"
           onClick={e => e.stopPropagation()}
         >
-          <Image
-            src={expandedPhoto.photo_url}
+          <CroppedPinPhoto
+            src={optimizedImageSrc(expandedPhoto.photo_url, 1200)}
             alt="Expanded catch photo"
-            fill
-            className="object-cover"
-            style={pinCropStyle(normalizePinCrop(expandedPhoto))}
-            sizes="(max-width: 768px) 100vw, 768px"
+            crop={normalizePinCrop(expandedPhoto)}
           />
         </div>
         {role === 'admin' && (
@@ -528,6 +511,11 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
           >
             Adjust crop
           </button>
+        )}
+        {expandedPhoto.photo_url && userId === expandedPhoto.user_id && (
+          <div className="absolute bottom-6 left-6" onClick={(event) => event.stopPropagation()}>
+            <PhotoShare kind="pin" id={expandedPhoto.id} />
+          </div>
         )}
         <button
           className="absolute top-4 right-4 text-white/80 hover:text-white bg-black/40 rounded-full w-9 h-9 flex items-center justify-center text-lg font-bold leading-none"

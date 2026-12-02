@@ -76,7 +76,7 @@ const boats: BoatCard[] = [
     imageWidth: 2500,
     imageHeight: 1155,
     additionalImageSrc: "/Photos/Check%20twice%20Kyle%20(president%20Posing)%20(boat).jpg",
-    additionalImageAlt: "Kyle Rockefeller, President of Bayou Family Fishing, posing aboard The Check Twice",
+    additionalImageAlt: "Kyle Rockefeller, President of Bayou Charity, posing aboard The Check Twice",
     additionalImageWidth: 1920,
     additionalImageHeight: 2560,
     story: [
