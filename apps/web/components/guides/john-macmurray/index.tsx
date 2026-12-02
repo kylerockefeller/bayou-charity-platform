@@ -137,7 +137,7 @@ export default function JohnMacMurrayGuide() {
             <div className="rounded-xl overflow-hidden border border-green-water/20 dark:border-cream/10">
               <Image
                 src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
-                alt="Kyle and John McMurray holding a big redfish on a flats boat"
+                alt="Kyle and John MacMurray holding a big redfish on a flats boat"
                 width={2048}
                 height={1536}
                 sizes="(max-width: 768px) 100vw, 420px"
