@@ -67,6 +67,21 @@ export default function JohnMacMurrayGuide() {
               </a>
             </p>
 
+            <div className="mb-4">
+              <h3 className="font-display text-lg text-green-deep dark:text-gold mb-1">
+                Casting &amp; fly fishing instruction
+              </h3>
+              <p className="font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed">
+                John is an FFI certified casting instructor. His Louisiana trips are built around personalized instruction, whether you&apos;re making your first saltwater fly cast or you&apos;re an experienced angler looking to chase your next trophy fish.
+              </p>
+              <p className="font-serif text-sm text-text-mid dark:text-cream/70 leading-relaxed mt-2">
+                Prime redfish season runs October through December. A 9/10-weight fly rod and reel is available, and flies and terminal tackle are included.
+              </p>
+              <p className="font-serif text-xs text-text-mid dark:text-cream/60 mt-2">
+                From approachangling.com
+              </p>
+            </div>
+
             <div className="bg-amber/10 border border-amber/30 rounded-xl p-4 mb-4">
               <p className="font-serif text-sm text-text-dark dark:text-cream leading-relaxed">
                 Trips are booked directly with each guide. Bayou Charity does not take a commission or receive any payment from bookings.
