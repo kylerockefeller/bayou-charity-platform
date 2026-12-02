@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 // Draft page for Kyle to review. Media slots stay empty until he supplies files.
@@ -72,21 +73,18 @@ export default function JohnMacMurrayGuide() {
               </p>
             </div>
 
-            {/* TODO: Kyle will provide a hero photo of Capt. John MacMurray. */}
             <div className="rounded-xl overflow-hidden border border-green-water/20 dark:border-cream/10">
-              <div
-                className="min-h-[280px] flex flex-col items-center justify-center text-center px-6 py-10 bg-green-deep/5"
-                role="img"
-                aria-label="Hero photo of Capt. John MacMurray coming soon"
-              >
-                <p className="font-display text-xl text-green-deep dark:text-gold mb-2">Photo coming soon</p>
-                <p className="font-serif text-sm text-text-mid dark:text-cream/70">
-                  Hero photo of Capt. John MacMurray. Kyle will add this.
-                </p>
-              </div>
+              <Image
+                src="/images/guides/john-macmurray/kyle-and-john-redfish.jpg"
+                alt="Kyle and John McMurray holding a big redfish on a flats boat"
+                width={2048}
+                height={1536}
+                sizes="(max-width: 768px) 100vw, 420px"
+                className="aspect-[4/3] h-auto w-full object-cover object-[center_35%]"
+              />
             </div>
             <p className="font-serif text-xs text-text-mid dark:text-cream/70 mt-2 text-center">
-              Placeholder only. No photo has been added yet.
+              Kyle and John with a redfish on the flats.
             </p>
 
             <div className="mt-4">
