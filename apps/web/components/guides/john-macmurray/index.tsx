@@ -234,14 +234,22 @@ export default function JohnMacMurrayGuide() {
                   alt="White pelicans resting on a shell bar in the Louisiana marsh"
                   width={1600}
                   height={739}
-                  sizes="(max-width: 768px) 45vw, 280px"
-                  className="h-auto w-full rounded-lg"
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  className="col-span-2 h-auto w-full rounded-lg"
                 />
                 <Image
                   src="/images/guides/john-macmurray/marsh-shoreline.jpg"
                   alt="Mangrove shoreline in the Louisiana marsh"
                   width={739}
                   height={1600}
+                  sizes="(max-width: 768px) 45vw, 280px"
+                  className="h-auto w-full rounded-lg"
+                />
+                <Image
+                  src="/images/guides/john-macmurray/john-redfish.jpg"
+                  alt="Capt. John holding a big redfish on the boat in the marsh"
+                  width={1600}
+                  height={901}
                   sizes="(max-width: 768px) 45vw, 280px"
                   className="h-auto w-full rounded-lg"
                 />
