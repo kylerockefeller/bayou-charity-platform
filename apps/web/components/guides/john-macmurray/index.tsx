@@ -4,6 +4,46 @@ import Link from 'next/link';
 // Draft page for Kyle to review. Media slots stay empty until he supplies files.
 // Do not pull photos or video from approachangling.com.
 
+function GuideClip({
+  src,
+  poster,
+  width,
+  height,
+  label,
+}: {
+  src: string
+  poster: string
+  width: number
+  height: number
+  label: string
+}) {
+  return (
+    <div className="overflow-hidden rounded-lg" style={{ aspectRatio: `${width} / ${height}` }}>
+      <img
+        src={poster}
+        alt={label}
+        width={width}
+        height={height}
+        className="hidden h-full w-full object-cover motion-reduce:block"
+      />
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="metadata"
+        poster={poster}
+        width={width}
+        height={height}
+        aria-label={label}
+        className="h-full w-full object-cover motion-reduce:hidden"
+      >
+        <source src={src} type="video/mp4" />
+      </video>
+    </div>
+  )
+}
+
 const CONTACT_LINKS = [
   { text: 'approachangling.com', href: 'https://approachangling.com' },
   { text: 'approachangling.com/louisiana', href: 'https://approachangling.com/louisiana' },
@@ -179,22 +219,38 @@ export default function JohnMacMurrayGuide() {
             </div>
 
             <div className="glass-card p-8 rounded-xl">
-              <h3 className="font-display text-xl text-green-deep dark:text-gold mb-2">Photos</h3>
-              <p className="font-serif text-sm text-text-mid dark:text-cream/80 leading-relaxed mb-4">
-                Photos of Capt. John MacMurray will go here once Kyle sends them.
-              </p>
-              {/* TODO: Kyle will provide gallery photos of Capt. John MacMurray. */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {['Gallery photo 1', 'Gallery photo 2', 'Gallery photo 3'].map((label) => (
-                  <div
-                    key={label}
-                    className="min-h-[140px] rounded-lg border border-dashed border-green-water/30 bg-cream dark:bg-green-deep/40 flex items-center justify-center text-center px-4"
-                    role="img"
-                    aria-label={`${label} coming soon`}
-                  >
-                    <span className="font-serif text-sm text-text-mid dark:text-cream/70">{label} — coming soon</span>
-                  </div>
-                ))}
+              <h3 className="font-display text-xl text-green-deep dark:text-gold mb-4">Photos</h3>
+              <div className="grid grid-cols-2 items-start gap-2">
+                <Image
+                  src="/images/guides/john-macmurray/marsh-pelicans.jpg"
+                  alt="White pelicans resting on a shell bar in the Louisiana marsh"
+                  width={1600}
+                  height={739}
+                  sizes="(max-width: 768px) 45vw, 280px"
+                  className="h-auto w-full rounded-lg"
+                />
+                <GuideClip
+                  src="/images/guides/john-macmurray/flats-ride-loop.mp4"
+                  poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
+                  width={960}
+                  height={720}
+                  label="Kyle and John on the boat in the marsh"
+                />
+                <Image
+                  src="/images/guides/john-macmurray/marsh-shoreline.jpg"
+                  alt="Mangrove shoreline in the Louisiana marsh"
+                  width={739}
+                  height={1600}
+                  sizes="(max-width: 768px) 45vw, 280px"
+                  className="h-auto w-full rounded-lg"
+                />
+                <GuideClip
+                  src="/images/guides/john-macmurray/poling-redfish-loop.mp4"
+                  poster="/images/guides/john-macmurray/poling-redfish-poster.jpg"
+                  width={540}
+                  height={960}
+                  label="Capt. John poling the skiff with a bent rod hooked up"
+                />
               </div>
             </div>
 
