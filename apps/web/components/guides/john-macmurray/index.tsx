@@ -48,7 +48,7 @@ export default function JohnMacMurrayGuide() {
             <p className="font-serif text-sm text-text-mid dark:text-cream/70 mb-4 leading-relaxed">
               Capt. John MacMurray. Licensed guide. FFI certified casting instructor.{' '}
               <a
-                href="https://www.google.com/search?q=Approach+Angling+Company#lrd=0x4acdf28a19ed003b:0x2a6419c3898b2188,3,,,,"
+                href="https://www.google.com/maps?cid=3054594774880952712"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-amber hover:underline"
