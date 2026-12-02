@@ -31,7 +31,6 @@ const PHOTOS: Record<string, string[]> = {
   gallery:   ['/Photos/Skyline astetic 1.jpg'],
   volunteer: ['/Photos/Skyline golden 2.jpg'],
   donate:    ['/Photos/skyline.jpg'],
-  conservation: ['/Photos/Skyline Marsh golden hue.jpg'],
 }
 
 export type PageKey = keyof typeof PHOTOS

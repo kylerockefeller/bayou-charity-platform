@@ -430,40 +430,6 @@ function WhoWeAre() {
   )
 }
 
-// ─── Conservation teaser ──────────────────────────────────────────────────────
-
-function ConservationTeaser() {
-  return (
-    <section id="conservation-teaser" className="pb-20 md:pb-28">
-      <div className="max-w-3xl mx-auto px-6">
-        <FadeIn>
-          <div className="glass-card p-8 md:p-10 text-center">
-            <h2
-              className="text-2xl md:text-3xl font-bold text-green-deep dark:text-cream mb-4"
-              style={{ fontFamily: "'Playfair Display', serif" }}
-            >
-              Taking Care of the Water
-            </h2>
-            <p
-              className="text-text-dark dark:text-cream/80 leading-relaxed mb-6"
-              style={{ fontFamily: "'Lora', serif" }}
-            >
-              Taking care of the water is part of who we are. Read how Bayou Charity&apos;s Fishing Club thinks about conservation, the freeze, the new limits, and why we keep only what we eat.
-            </p>
-            <Link
-              href="/conservation"
-              className="inline-block text-amber font-semibold hover:underline"
-              style={{ fontFamily: "'Lora', serif" }}
-            >
-              Read more
-            </Link>
-          </div>
-        </FadeIn>
-      </div>
-    </section>
-  )
-}
-
 // ─── Root export ──────────────────────────────────────────────────────────────
 
 export default function Home() {
@@ -474,7 +440,6 @@ export default function Home() {
       <ServicesGrid />
       <InnisfreTeaser />
       <WhoWeAre />
-      <ConservationTeaser />
     </>
   )
 }
