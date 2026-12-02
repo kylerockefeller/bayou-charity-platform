@@ -226,15 +226,8 @@ export default function JohnMacMurrayGuide() {
                   alt="White pelicans resting on a shell bar in the Louisiana marsh"
                   width={1600}
                   height={739}
-                  sizes="(max-width: 768px) 45vw, 280px"
-                  className="h-auto w-full rounded-lg"
-                />
-                <GuideClip
-                  src="/images/guides/john-macmurray/flats-ride-loop.mp4"
-                  poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
-                  width={960}
-                  height={720}
-                  label="Kyle and John on the boat in the marsh"
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  className="col-span-2 h-auto w-full rounded-lg"
                 />
                 <Image
                   src="/images/guides/john-macmurray/marsh-shoreline.jpg"
@@ -245,11 +238,11 @@ export default function JohnMacMurrayGuide() {
                   className="h-auto w-full rounded-lg"
                 />
                 <GuideClip
-                  src="/images/guides/john-macmurray/poling-redfish-loop.mp4"
-                  poster="/images/guides/john-macmurray/poling-redfish-poster.jpg"
-                  width={540}
-                  height={960}
-                  label="Capt. John poling the skiff with a bent rod hooked up"
+                  src="/images/guides/john-macmurray/flats-ride-loop.mp4"
+                  poster="/images/guides/john-macmurray/flats-ride-poster.jpg"
+                  width={960}
+                  height={720}
+                  label="Kyle and John on the boat in the marsh"
                 />
               </div>
             </div>
