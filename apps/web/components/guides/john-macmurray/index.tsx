@@ -154,7 +154,7 @@ export default function JohnMacMurrayGuide() {
                 In fall and winter he guides the Louisiana coastal marsh for redfish. The fish are in the 6–12 pound class, and they show on an incoming tide. This is shallow water: redfish on tailing flats, a skiff, and a push-pole so the boat can move in quietly.
               </p>
               <p className="font-serif text-sm text-cream/95 leading-relaxed">
-                The marsh is worth learning, not only fishing. Louisiana&apos;s coast is losing land. What remains still raises fish and softens storms. Touring the marsh with John.
+                The marsh is worth learning, not only fishing. Louisiana&apos;s coast is losing land. What remains still raises fish and softens storms. Touring the marsh with John is the best way to see conservation.
               </p>
             </div>
 
