@@ -29,3 +29,13 @@ test('gallery Fish Pics tab renders member catches', async ({ page }) => {
   await page.locator('button:has-text("Fish Pics"), [role="tab"]:has-text("Fish Pics")').first().click();
   await expect(page.locator('img[src*="pin-photos"]').first()).toBeVisible({ timeout: 15_000 });
 });
+
+// Cloudflare Web Analytics must never load on private, form or API-adjacent
+// routes, whether or not a token is configured for this environment.
+for (const path of ['/sign-in', '/data-deletion']) {
+  test(`analytics beacon is absent on ${path}`, async ({ page }) => {
+    const res = await page.goto(path);
+    const html = (await res?.text()) ?? '';
+    expect(html).not.toContain('cloudflareinsights');
+  });
+}
