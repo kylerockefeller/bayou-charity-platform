@@ -1,14 +1,13 @@
-'use client';
-
-// Admin role is enforced by middleware for /members/admin.
 import Link from 'next/link';
 import { PinCropAdmin } from '@/components/members/PinCropAdmin';
+import { viewerCanCrop } from '@/lib/viewer-can-crop';
 
-export default function PinCropsPage() {
+export default async function PinCropsPage() {
+  const canCrop = await viewerCanCrop();
   return (
     <div className="space-y-4">
       <Link href="/members/admin" className="font-serif text-sm text-amber">Back to admin</Link>
-      <PinCropAdmin />
+      <PinCropAdmin canCrop={canCrop} />
     </div>
   );
 }

@@ -19,7 +19,7 @@ type CropRow = {
   profiles: { display_name: string | null } | { display_name: string | null }[] | null;
 };
 
-export function PinCropAdmin() {
+export function PinCropAdmin({ canCrop = false }: { canCrop?: boolean }) {
   const supabase = useMemo(() => createClient(), []);
   const [rows, setRows] = useState<CropRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -91,16 +91,18 @@ export function PinCropAdmin() {
                 <p className="font-serif text-xs text-text-mid dark:text-cream/70 truncate">
                   {displayName(row)}{row.species ? ` · ${row.species}` : ''}
                 </p>
-                <button type="button" onClick={() => setCropPin(row)} className="shrink-0 font-serif text-sm text-amber">
-                  Adjust crop
-                </button>
+                {canCrop && (
+                  <button type="button" onClick={() => setCropPin(row)} className="shrink-0 font-serif text-sm text-amber">
+                    Adjust crop
+                  </button>
+                )}
                 <PhotoShare kind="pin" id={row.id} />
               </div>
             </li>
           ))}
         </ul>
       )}
-      {cropPin?.photo_url && (
+      {canCrop && cropPin?.photo_url && (
         <PinCropEditor
           pin={{
             id: cropPin.id,

@@ -39,7 +39,7 @@ type Reaction = {
 
 type ReactionCounts = Record<string, { likes: number; same_spot: number; liked: boolean; spotted: boolean }>;
 
-export default function SocialFeed({ userId, role }: { userId: string; role: string }) {
+export default function SocialFeed({ userId, role, canCrop }: { userId: string; role: string; canCrop: boolean }) {
   const supabase = useMemo(() => createClient(), []);
   const [pins, setPins] = useState<Pin[]>([]);
   const [reactions, setReactions] = useState<ReactionCounts>({});
@@ -499,7 +499,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
             crop={hasSavedCrop(expandedPhoto) ? normalizePinCrop(expandedPhoto) : null}
           />
         </div>
-        {role === 'admin' && (
+        {canCrop && (
           <button
             type="button"
             className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-cream text-green-deep font-serif text-sm"
@@ -525,7 +525,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
         </button>
       </div>
     )}
-    {cropPin?.photo_url && (
+    {canCrop && cropPin?.photo_url && (
       <PinCropEditor
         pin={{
           id: cropPin.id,

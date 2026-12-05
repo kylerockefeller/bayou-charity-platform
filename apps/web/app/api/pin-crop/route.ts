@@ -1,4 +1,4 @@
-import { cropConstraintMessage, isMissingCropColumn, sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
+import { cropCallerStatus, cropConstraintMessage, isMissingCropColumn, sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,14 +29,14 @@ export async function POST(request: Request) {
 
   try {
     const accessToken = accessTokenFromCookie(request.headers.get('cookie'));
-    if (!accessToken) return Response.json({ ok: false, error: 'You must be signed in.' });
+    if (!accessToken) return Response.json({ ok: false, error: 'You must be signed in.' }, { status: 401 });
 
     const userResponse = await globalThis.fetch(`${url}/auth/v1/user`, {
       headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}` },
     });
     const user = await userResponse.json().catch(() => null);
     const userId = user && typeof user === 'object' && 'id' in user ? String(user.id) : '';
-    if (!userResponse.ok || !userId) return Response.json({ ok: false, error: 'You must be signed in.' });
+    if (!userResponse.ok || !userId) return Response.json({ ok: false, error: 'You must be signed in.' }, { status: 401 });
 
     const profileResponse = await globalThis.fetch(
       `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=role`,
@@ -44,8 +44,9 @@ export async function POST(request: Request) {
     );
     const profiles = await profileResponse.json().catch(() => null);
     const role = Array.isArray(profiles) ? profiles[0]?.role : null;
-    if (role !== 'admin') {
-      return Response.json({ ok: false, error: 'Only an admin can adjust a pin photo crop.' });
+    const denied = cropCallerStatus(true, typeof role === 'string' ? role : null);
+    if (denied) {
+      return Response.json({ ok: false, error: 'Only an admin can adjust a pin photo crop.' }, { status: denied });
     }
 
     const updateResponse = await globalThis.fetch(

@@ -29,7 +29,7 @@ const PAGE_SIZE = 24;
 
 type StatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
 
-export function AdminGalleryManager() {
+export function AdminGalleryManager({ canCrop = false }: { canCrop?: boolean }) {
   const supabase = useMemo(() => createClient(), []);
 
   const [events, setEvents] = useState<GalleryEvent[]>([]);
@@ -277,13 +277,15 @@ export function AdminGalleryManager() {
 
               {/* Reassign dropdown — always visible */}
               <div className="p-2 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => { void openCrop(photo); }}
-                  className="font-serif text-sm text-amber"
-                >
-                  Adjust crop
-                </button>
+                {canCrop && (
+                  <button
+                    type="button"
+                    onClick={() => { void openCrop(photo); }}
+                    className="font-serif text-sm text-amber"
+                  >
+                    Adjust crop
+                  </button>
+                )}
                 <PhotoShare kind="gallery" id={photo.id} />
                 <select
                   value={photo.event_id ?? ''}
@@ -330,7 +332,7 @@ export function AdminGalleryManager() {
           {toast}
         </div>
       )}
-      {cropPhoto && (
+      {canCrop && cropPhoto && (
         <PinCropEditor
           pin={{
             id: cropPhoto.photo.id,

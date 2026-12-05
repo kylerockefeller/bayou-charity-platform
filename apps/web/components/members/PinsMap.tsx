@@ -28,6 +28,7 @@ type Season = 'All' | 'Spring' | 'Summer' | 'Fall' | 'Winter';
 interface PinsMapProps {
   userId: string;
   role: 'member' | 'guide' | 'admin';
+  canCrop: boolean;
 }
 
 declare global {
@@ -51,7 +52,7 @@ const SEASON_MONTHS: Record<Season, number[]> = {
   Winter: [12, 1, 2],
 };
 
-export function PinsMap({ userId, role }: PinsMapProps) {
+export function PinsMap({ userId, role, canCrop }: PinsMapProps) {
   const mapRef = useRef<LeafletDivElement>(null);
   const pinsGroupRef = useRef<LayerGroup | null>(null);
   const pendingGroupRef = useRef<LayerGroup | null>(null);
@@ -384,7 +385,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
           popupEl.appendChild(shareBtn);
         }
 
-        if (role === 'admin' && pin.photo_url) {
+        if (canCrop && pin.photo_url) {
           popupEl.appendChild(document.createElement('br'));
           const cropBtn = document.createElement('button');
           cropBtn.textContent = 'Adjust crop';
@@ -410,7 +411,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
         pinsGroup.addLayer(marker);
       });
     });
-  }, [mapInstance, pins, role, userId]);
+  }, [mapInstance, pins, role, userId, canCrop]);
 
   useEffect(() => {
     if (role !== 'admin' || !showDropForm) return;
@@ -856,7 +857,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
           </button>
         </div>
       )}
-      {cropPinId && (() => {
+      {canCrop && cropPinId && (() => {
         const pin = pins.find((item) => item.id === cropPinId && item.photo_url);
         if (!pin?.photo_url) return null;
         return (

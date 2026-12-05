@@ -179,6 +179,13 @@ export function cropConstraintMessage(error: { message?: string; code?: string }
   return 'Zoom must be greater than 0 and no more than 4.';
 }
 
+/** Null means the caller may save a crop. */
+export function cropCallerStatus(signedIn: boolean, role: string | null): 401 | 403 | null {
+  if (!signedIn) return 401;
+  if (role !== 'admin') return 403;
+  return null;
+}
+
 function clamp(value: number | null | undefined, min: number, max: number, fallback: number): number {
   if (typeof value !== 'number' || Number.isNaN(value)) return fallback;
   return Math.min(max, Math.max(min, value));

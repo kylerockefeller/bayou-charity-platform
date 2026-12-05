@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { autoFitCrop, containZoomFor, cropConstraintMessage, displayCrop, isMissingCropColumn, jpegSize } from './pin-crop.ts';
+import { autoFitCrop, containZoomFor, cropCallerStatus, cropConstraintMessage, displayCrop, isMissingCropColumn, jpegSize } from './pin-crop.ts';
 
 test('a tall portrait is shown whole, with nothing clipped', () => {
   const frame = { width: 800, height: 600 };
@@ -45,6 +45,14 @@ test('a constraint failure is not reported as a missing column', () => {
   assert.equal(isMissingCropColumn({ code: '23514', message: 'pins_photo_crop_zoom_min' }), false);
   assert.equal(cropConstraintMessage({ code: '23514', message: 'pins_photo_crop_zoom_min' }), 'Zoom must be greater than 0 and no more than 4.');
   assert.equal(cropConstraintMessage({ code: '42703' }), null);
+});
+
+test('only an admin may save a crop', () => {
+  assert.equal(cropCallerStatus(false, null), 401);
+  assert.equal(cropCallerStatus(true, 'member'), 403);
+  assert.equal(cropCallerStatus(true, 'guide'), 403);
+  assert.equal(cropCallerStatus(true, 'pending'), 403);
+  assert.equal(cropCallerStatus(true, 'admin'), null);
 });
 
 test('jpeg size comes from the start-of-frame marker', () => {

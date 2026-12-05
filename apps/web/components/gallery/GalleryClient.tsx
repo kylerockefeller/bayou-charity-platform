@@ -73,7 +73,7 @@ const fadeUp: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] } },
 };
 
-export default function GalleryClient({ events, submissions }: GalleryClientProps) {
+export default function GalleryClient({ events, submissions, canCrop = false }: GalleryClientProps & { canCrop?: boolean }) {
   const [activeEventId, setActiveEventId] = useState<string>('all');
   const [activeTab, setActiveTab] = useState<GalleryTab>('photos');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -391,7 +391,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
                 <GalleryGrid
                   images={displayImages}
                   onImageClick={setLightboxIndex}
-                  onAdjustCrop={isAdmin ? setCropImage : undefined}
+                  onAdjustCrop={canCrop ? setCropImage : undefined}
                 />
               )}
             </motion.div>
@@ -442,9 +442,9 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
         onClose={() => setLightboxIndex(null)}
         onPrev={handlePrev}
         onNext={handleNext}
-        onAdjustCrop={isAdmin ? setCropImage : undefined}
+        onAdjustCrop={canCrop ? setCropImage : undefined}
       />
-      {cropImage?.id && (
+      {canCrop && cropImage?.id && (
         <PinCropEditor
           pin={{
             id: cropImage.id,

@@ -27,9 +27,10 @@ type GalleryEvent = Database['public']['Tables']['gallery_events']['Row'];
 interface MemberGalleryProps {
   userId: string;
   role: 'member' | 'guide' | 'admin';
+  canCrop: boolean;
 }
 
-export function MemberGallery({ userId, role }: MemberGalleryProps) {
+export function MemberGallery({ userId, role, canCrop }: MemberGalleryProps) {
   const [submissions, setSubmissions] = useState<GallerySubmission[]>([]);
   const [events, setEvents] = useState<GalleryEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
@@ -227,7 +228,7 @@ export function MemberGallery({ userId, role }: MemberGalleryProps) {
                     <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-serif ${statusColor[sub.status ?? 'pending'] ?? ''}`}>
                       {(sub.status ?? 'pending').charAt(0).toUpperCase() + (sub.status ?? 'pending').slice(1)}
                     </span>
-                    {role === 'admin' && (
+                    {canCrop && (
                       <button type="button" onClick={() => { void openCrop(sub); }} className="block font-serif text-sm text-amber">
                         Adjust crop
                       </button>
@@ -247,10 +248,10 @@ export function MemberGallery({ userId, role }: MemberGalleryProps) {
           supabase={supabase}
           adminId={userId}
           onUpdate={loadData}
-          onAdjust={(submission) => { void openCrop(submission); }}
+          onAdjust={canCrop ? (submission) => { void openCrop(submission); } : undefined}
         />
       )}
-      {cropTarget && (
+      {canCrop && cropTarget && (
         <PinCropEditor
           pin={{
             id: cropTarget.submission.id,
@@ -309,7 +310,7 @@ function AdminGalleryPanel({
   supabase: ReturnType<typeof createClient>;
   adminId: string;
   onUpdate: () => void;
-  onAdjust: (submission: GallerySubmission) => void;
+  onAdjust?: (submission: GallerySubmission) => void;
 }) {
   const [pending, setPending] = useState<GallerySubmission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -394,13 +395,15 @@ function AdminGalleryPanel({
               >
                 Reject
               </button>
-              <button
-                type="button"
-                onClick={() => onAdjust(sub)}
-                className="px-3 py-1 font-serif text-xs text-amber"
-              >
-                Adjust crop
-              </button>
+              {onAdjust && (
+                <button
+                  type="button"
+                  onClick={() => onAdjust(sub)}
+                  className="px-3 py-1 font-serif text-xs text-amber"
+                >
+                  Adjust crop
+                </button>
+              )}
               <PhotoShare kind="gallery" id={sub.id} />
             </div>
           </div>
