@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@bayou/supabase';
 import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEditor';
 import { isMissingCropColumn, normalizePinCrop, PIN_PHOTO_ASPECT, type PinCrop } from '@/lib/pin-crop';
+import { withSignedPinPhotos } from '@/lib/pin-photo';
 import { MemberLoadError } from '@/lib/member-session';
 import { PhotoShare } from '@/components/share/PhotoShare';
 
@@ -29,7 +30,7 @@ export function PinCropAdmin() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const base = 'id, photo_url, caption, species, profiles(display_name)';
+    const base = 'id, photo_url, caption, species, profiles!pins_user_id_fkey(display_name)';
     const withCrop = await supabase
       .from('pins')
       .select(`${base}, photo_crop_x, photo_crop_y, photo_crop_zoom`)
@@ -51,7 +52,7 @@ export function PinCropAdmin() {
       setLoading(false);
       return;
     }
-    setRows((result.data ?? []) as CropRow[]);
+    setRows(await withSignedPinPhotos(supabase, (result.data ?? []) as CropRow[]));
     setLoading(false);
   }, [supabase]);
 

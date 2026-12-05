@@ -8,7 +8,7 @@ import { MemberLoadError } from '@/lib/member-session';
 import { isMissingCropColumn, normalizePinCrop } from '@/lib/pin-crop';
 import { optimizedImageSrc } from '@/lib/images';
 import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEditor';
-import { removeUploadedPinPhoto, uploadPinPhoto } from '@/lib/pin-photo';
+import { removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { backfillArchived } from '@/lib/backfill';
 import { PhotoShare } from '@/components/share/PhotoShare';
 
@@ -61,7 +61,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     setLoading(true);
     // No `.is('archived_at', null)` here — the never-empty rule (lib/backfill.ts)
     // needs archived rows so a quiet season still renders a feed.
-    const baseColumns = 'id, user_id, photo_url, lat, lng, location_name, caption, species, created_at, catch_date, archived_at, profiles(display_name, avatar_url)';
+    const baseColumns = 'id, user_id, photo_url, lat, lng, location_name, caption, species, created_at, catch_date, archived_at, profiles!pins_user_id_fkey(display_name, avatar_url)';
     const withCrop = await supabase
       .from('pins')
       .select(`${baseColumns}, photo_crop_x, photo_crop_y, photo_crop_zoom`)
@@ -85,7 +85,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     }
     setLoadError(null);
 
-    const pinList = backfillArchived((pinsData ?? []) as Pin[]);
+    const pinList = await withSignedPinPhotos(supabase, backfillArchived((pinsData ?? []) as Pin[]));
     setPins(pinList);
 
     if (pinList.length > 0) {
@@ -148,7 +148,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     }
     setPosting(true);
 
-    let uploaded: { path: string; publicUrl: string } | null = null;
+    let uploaded: { path: string } | null = null;
     if (preparedPhoto) {
       const result = await uploadPinPhoto(supabase, userId, preparedPhoto.file);
       if ('error' in result) {
@@ -164,7 +164,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
       caption: caption.trim(),
       species: species.trim() || null,
       location_name: locationName.trim() || null,
-      photo_url: uploaded?.publicUrl ?? null,
+      photo_url: uploaded?.path ?? null,
       lat: 0,
       lng: 0,
       flagged: false,
@@ -192,7 +192,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     // Top Anglers — count pins per user
     const { data: lb } = await supabase
       .from('pins')
-      .select('user_id, profiles(display_name)')
+      .select('user_id, profiles!pins_user_id_fkey(display_name)')
       .eq('flagged', false)
       .is('archived_at', null);
 
@@ -210,7 +210,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     // leaderboard above stays active-only: it's an aggregate, not a content list).
     const { data: recent } = await supabase
       .from('pins')
-      .select('profiles(display_name), species, created_at, archived_at')
+      .select('profiles!pins_user_id_fkey(display_name), species, created_at, archived_at')
       .eq('flagged', false)
       .order('created_at', { ascending: false })
       .limit(5);

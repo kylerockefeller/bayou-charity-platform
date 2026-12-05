@@ -17,6 +17,7 @@ import { GALLERY_PHOTO_ASPECT, galleryPhotoUrl, withOptionalCropColumns } from '
 import { PinCropEditor } from '@/components/members/PinCropEditor';
 import { PIN_PHOTO_ASPECT, normalizePinCrop, type PinCrop } from '@/lib/pin-crop';
 import { saveGalleryCrop } from '@/lib/save-gallery-crop';
+import { withSignedPinPhotos } from '@/lib/pin-photo';
 
 // Lightbox only loads when a photo is clicked — defer its framer-motion AnimatePresence
 const Lightbox = dynamic(() => import('./Lightbox'), { ssr: false });
@@ -108,8 +109,8 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
   // function) sets archived_at after ~90 days to keep the map seasonal. The
   // gallery is a highlight reel, so archived pins STAY visible here — do not
   // re-add an archived_at filter: it silently drained this tab to empty once
-  // every pin aged out (found 2026-07-28). RLS note: anon can only read pins
-  // with photo_url set (public_read_pins_with_photos), which this query matches.
+  // every pin aged out (found 2026-07-28). Pins are readable by approved members.
+  // Signed-out visitors get none; the public event gallery is unchanged.
   useEffect(() => {
     if (activeEventId !== FISH_PICS_TAB) return;
     if (fishLoaded || fishLoading) return;
@@ -125,13 +126,14 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
         .order('created_at', { ascending: false })
         .limit(100),
       'id, photo_url, caption, species, location_name, user_id',
-    ).then(({ data, error }) => {
+    ).then(async ({ data, error }) => {
         if (error) {
           // Swallowing this rendered an empty tab indistinguishable from "no
           // catches yet" — keep the grid empty but leave evidence.
           console.error('[FishPics] pins query failed:', error.message);
         }
-        const imgs: GalleryImage[] = ((data ?? []) as unknown as Array<{
+        const rows = await withSignedPinPhotos(supabase, (data ?? []) as unknown as Array<{ photo_url: string | null } & Record<string, unknown>>);
+        const imgs: GalleryImage[] = (rows as unknown as Array<{
           id: string;
           photo_url: string | null;
           caption: string | null;
@@ -141,7 +143,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
           photo_crop_x?: number | null;
           photo_crop_y?: number | null;
           photo_crop_zoom?: number | null;
-        }>).map((pin, i) => ({
+        }>).filter((pin) => Boolean(pin.photo_url)).map((pin, i) => ({
           src: pin.photo_url!,
           alt: pin.species
             ? `${pin.species} caught ${pin.location_name ? 'at ' + pin.location_name : 'on the bayou'}`
