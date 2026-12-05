@@ -6,7 +6,6 @@ import {
   PIN_PHOTO_ASPECT,
   autoFitCrop,
   containZoomFor,
-  focalPointFromLuma,
   hasSavedCrop,
   normalizePinCrop,
   pinImageBox,
@@ -59,11 +58,9 @@ export function CroppedPinPhoto({
     const next = crop ?? autoFitCrop(
       frame && frame.width > 1 ? { width: frame.width, height: frame.height } : { width: 2, height: 1 },
       size,
-      localSubject(img),
     );
     setFraming(next);
     place(size, next);
-    if (!crop) void refineWithFace(img, size, setFraming, place);
   };
 
   useEffect(() => {
@@ -73,11 +70,7 @@ export function CroppedPinPhoto({
       const size = naturalRef.current;
       const rect = frame.getBoundingClientRect();
       if (!size || rect.width < 1 || rect.height < 1) return;
-      const next = crop ?? autoFitCrop(
-        { width: rect.width, height: rect.height },
-        size,
-        imgRef.current ? localSubject(imgRef.current) : null,
-      );
+      const next = crop ?? autoFitCrop({ width: rect.width, height: rect.height }, size);
       setFraming(next);
       setBox(pinImageBox(next, { width: rect.width, height: rect.height }, size));
     };
@@ -334,7 +327,7 @@ export function PinCropEditor({
             disabled={saving}
             className="px-4 py-2 rounded-full border border-gold/30 font-serif text-sm text-text-dark dark:text-cream disabled:opacity-50"
           >
-            Reset to auto-fit
+            Reset to full photo
           </button>
           <button
             type="button"
@@ -359,62 +352,6 @@ function clampPercent(value: number): number {
 function clampZoom(value: number, min: number): number {
   if (Number.isNaN(value)) return min;
   return Math.min(MAX_PIN_ZOOM, Math.max(min, value));
-}
-
-function localSubject(img: HTMLImageElement): { x: number; y: number } | null {
-  try {
-    const width = 24;
-    const height = 32;
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) return null;
-    context.drawImage(img, 0, 0, width, height);
-    const data = context.getImageData(0, 0, width, height).data;
-    const luma = new Array<number>(width * height);
-    for (let i = 0; i < luma.length; i += 1) {
-      const pixel = i * 4;
-      luma[i] = data[pixel] * 0.2126 + data[pixel + 1] * 0.7152 + data[pixel + 2] * 0.0722;
-    }
-    return focalPointFromLuma(luma, width, height);
-  } catch {
-    return null;
-  }
-}
-
-async function refineWithFace(
-  img: HTMLImageElement,
-  size: PinSize,
-  setFraming: (crop: PinCrop) => void,
-  place: (size: PinSize, next: PinCrop) => void,
-): Promise<void> {
-  const FaceDetectorCtor = (window as Window & {
-    FaceDetector?: new (options?: { fastMode?: boolean; maxDetectedFaces?: number }) => {
-      detect: (source: HTMLImageElement) => Promise<Array<{ boundingBox: DOMRectReadOnly }>>;
-    };
-  }).FaceDetector;
-  if (!FaceDetectorCtor || !img.naturalWidth) return;
-  try {
-    const faces = await new FaceDetectorCtor({ fastMode: true, maxDetectedFaces: 1 }).detect(img);
-    const face = faces[0];
-    if (!face) return;
-    const box = face.boundingBox;
-    const frame = img.parentElement?.getBoundingClientRect();
-    if (!frame || frame.width < 1) return;
-    const next = autoFitCrop(
-      { width: frame.width, height: frame.height },
-      size,
-      {
-        x: ((box.x + box.width / 2) / img.naturalWidth) * 100,
-        y: ((box.y + box.height * 0.2) / img.naturalHeight) * 100,
-      },
-    );
-    setFraming(next);
-    place(size, next);
-  } catch {
-    // Face detection is optional and stays on this device.
-  }
 }
 
 async function savePinPhotoCrop(

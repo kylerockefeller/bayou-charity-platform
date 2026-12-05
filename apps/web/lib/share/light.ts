@@ -47,9 +47,10 @@ async function transformJpeg(
     const images = (env as { IMAGES?: ImagesBinding }).IMAGES;
     if (!images) return null;
     const source = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-    const options: TransformOptions = crop && crop.zoom < 0.92
-      ? { ...frame, fit: 'pad', background: '#1c140c', gravity: { x: crop.x / 100, y: crop.y / 100 } }
-      : { ...frame, fit: 'cover', gravity: { x: (crop?.x ?? 50) / 100, y: (crop?.y ?? 20) / 100 } };
+    const fullPhoto = !crop || crop.zoom <= 1;
+    const options: TransformOptions = fullPhoto
+      ? { ...frame, fit: 'pad', background: '#1c140c', gravity: { x: 0.5, y: 0.5 } }
+      : { ...frame, fit: 'cover', gravity: { x: crop.x / 100, y: crop.y / 100 } };
     const result = await images.input(source).transform(options).output({ format: 'image/jpeg', quality: 75 });
     const response = result.response();
     if (!response.ok) return null;

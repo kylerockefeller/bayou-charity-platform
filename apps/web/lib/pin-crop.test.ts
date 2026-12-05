@@ -1,21 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { autoFitCrop, containZoomFor, cropConstraintMessage, displayCrop, focalPointFromLuma, isMissingCropColumn, jpegSize } from './pin-crop.ts';
+import { autoFitCrop, containZoomFor, cropConstraintMessage, displayCrop, isMissingCropColumn, jpegSize } from './pin-crop.ts';
 
-test('a tall portrait is shown whole instead of covered', () => {
+test('a tall portrait is shown whole, with nothing clipped', () => {
   const frame = { width: 800, height: 600 };
   const image = { width: 739, height: 1600 };
   const crop = autoFitCrop(frame, image);
   assert.ok(Math.abs(crop.zoom - containZoomFor(frame, image)) < 0.001);
   assert.ok(crop.zoom < 0.4);
-  assert.ok(crop.zoom <= 1);
+  assert.equal(crop.x, 50);
   assert.equal(crop.y, 50);
 });
 
-test('a photo close to the frame uses cover and does not zoom past it', () => {
-  const crop = autoFitCrop({ width: 800, height: 600 }, { width: 1600, height: 1200 });
-  assert.equal(crop.zoom, 1);
-  assert.ok(crop.zoom <= 1);
+test('a nearly matching photo is still contained, not covered', () => {
+  const frame = { width: 800, height: 600 };
+  const image = { width: 1600, height: 1180 };
+  const crop = autoFitCrop(frame, image);
+  assert.ok(Math.abs(crop.zoom - containZoomFor(frame, image)) < 0.001);
+  assert.ok(crop.zoom < 1);
 });
 
 test('a saved manual crop wins over auto-fit', () => {
@@ -43,17 +45,6 @@ test('a constraint failure is not reported as a missing column', () => {
   assert.equal(isMissingCropColumn({ code: '23514', message: 'pins_photo_crop_zoom_min' }), false);
   assert.equal(cropConstraintMessage({ code: '23514', message: 'pins_photo_crop_zoom_min' }), 'Zoom must be greater than 0 and no more than 4.');
   assert.equal(cropConstraintMessage({ code: '42703' }), null);
-});
-
-test('contrast near the top pulls the focal point upward', () => {
-  const width = 8;
-  const height = 8;
-  const luma = new Array(width * height).fill(10);
-  luma[1 * width + 4] = 250;
-  luma[1 * width + 5] = 250;
-  const point = focalPointFromLuma(luma, width, height);
-  assert.ok(point.y < 40);
-  assert.ok(point.x > 40 && point.x < 80);
 });
 
 test('jpeg size comes from the start-of-frame marker', () => {

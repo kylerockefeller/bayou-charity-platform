@@ -47,9 +47,6 @@ export function pinImageBox(crop: PinCrop, frame: PinSize, image: PinSize): {
   };
 }
 
-/** Cover is used only when it would hide less than this much of the photo. */
-export const AUTO_COVER_SLACK = 0.08;
-
 export function hasSavedCrop(row: {
   photo_crop_x?: number | null;
   photo_crop_y?: number | null;
@@ -62,25 +59,11 @@ export function hasSavedCrop(row: {
 
 /**
  * Default framing when nobody has saved a crop.
- * A photo that would lose more than a sliver under cover is shown whole
- * (contain). The empty frame is a letterbox. Zoom never goes past cover,
- * so a head at the top of a tall photo stays in the picture.
+ * The whole photo is fitted inside the frame (contain). Nothing is clipped.
+ * Leftover space is a letterbox. A saved crop is the only way to trim.
  */
-export function autoFitCrop(
-  frame: PinSize,
-  image: PinSize,
-  subject?: { x: number; y: number } | null,
-): PinCrop {
-  const contain = containZoomFor(frame, image);
-  const imageAspect = image.width / image.height;
-  const frameAspect = frame.width / frame.height;
-  const portrait = imageAspect < frameAspect;
-  const visibleAtCover = portrait ? imageAspect / frameAspect : frameAspect / imageAspect;
-  const zoom = visibleAtCover >= 1 - AUTO_COVER_SLACK ? 1 : contain;
-  if (zoom < 1) return sanitizeCrop({ x: 50, y: 50, zoom });
-  const x = clamp(subject?.x, 0, 100, 50);
-  const y = clamp(subject?.y, 0, 100, portrait ? 8 : 46);
-  return sanitizeCrop({ x, y: portrait ? Math.min(y, 12) : y, zoom });
+export function autoFitCrop(frame: PinSize, image: PinSize): PinCrop {
+  return sanitizeCrop({ x: 50, y: 50, zoom: containZoomFor(frame, image) });
 }
 
 export function displayCrop(
@@ -91,34 +74,9 @@ export function displayCrop(
   } | null | undefined,
   frame: PinSize,
   image: PinSize,
-  subject?: { x: number; y: number } | null,
 ): PinCrop {
   if (hasSavedCrop(saved)) return normalizePinCrop(saved);
-  return autoFitCrop(frame, image, subject);
-}
-
-/** Centroid of local contrast, weighted toward the top of the photo. */
-export function focalPointFromLuma(luma: number[], width: number, height: number): { x: number; y: number } {
-  if (width < 2 || height < 2 || luma.length < width * height) return { x: 50, y: 20 };
-  let weight = 0;
-  let xSum = 0;
-  let ySum = 0;
-  for (let y = 1; y < height - 1; y += 1) {
-    for (let x = 1; x < width - 1; x += 1) {
-      const index = y * width + x;
-      const energy = Math.abs(luma[index] - luma[index - 1]) + Math.abs(luma[index] - luma[index - width]);
-      const yNorm = y / (height - 1);
-      const emphasis = energy * (1.35 - yNorm * 0.7);
-      weight += emphasis;
-      xSum += emphasis * x;
-      ySum += emphasis * y;
-    }
-  }
-  if (weight <= 0) return { x: 50, y: 20 };
-  return {
-    x: (xSum / weight / (width - 1)) * 100,
-    y: (ySum / weight / (height - 1)) * 100,
-  };
+  return autoFitCrop(frame, image);
 }
 
 export function jpegSize(bytes: Uint8Array): PinSize | null {

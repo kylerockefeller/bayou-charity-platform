@@ -80,9 +80,9 @@ The route copies each other pin object to `{userId}/r/{uuid}.ext`, reads the cop
 4. An approved member still sees pins and photos. A signed-out visitor does not. Fish Pics stays visible and says “Sign in as a member to see Fish Pics.”
 5. A non-admin `POST /api/admin/pin-from-gallery` returns 403.
 
-Auto-fit framing stores nothing until someone saves a manual crop. A saved `photo_crop_*` value still wins. Reset clears those three columns back to null.
+The default frame shows the whole photo inside the viewer (contain). Nothing is clipped. Leftover space is a blurred copy of the photo. A saved `photo_crop_*` value still wins. Reset to full photo clears those three columns back to null. That default stores nothing.
 
-Pending Kyle’s approval for production, also apply `supabase/migrations/20261205150000_photo_crop_zoom_bounds.sql`. Production pins reject a zoom below 1 (`pins_photo_crop_zoom_min`). The app allows a zoom from just above 0 through 4, and auto-fit saves values below 1. The migration replaces that check, on both `pins` and `gallery_submissions`, with `photo_crop_zoom IS NULL OR (photo_crop_zoom > 0 AND photo_crop_zoom <= 4)`. It is already applied on staging. Do not apply it to production until Kyle asks.
+`supabase/migrations/20261205150000_photo_crop_zoom_bounds.sql` sets `pins` and `gallery_submissions` to `photo_crop_zoom IS NULL OR (photo_crop_zoom > 0 AND photo_crop_zoom <= 4)`. It is idempotent (drop the check, then add it back). It is applied on staging. Kyle approved the same pin check on production at 5:34 PM CT on December 5, 2026, so that production step is done. Confirm the production gallery table matches before relying on a gallery zoom below 1 there.
 
 ## Rollback
 
