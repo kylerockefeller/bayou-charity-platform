@@ -52,7 +52,10 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Drop the pin on the map first.' }, { status: 400 });
   }
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
-  if (!isRealDate(catchDate) || catchDate > today) {
+  if (!isRealDate(catchDate)) {
+    return Response.json({ error: 'Catch date is not a real date.' }, { status: 400 });
+  }
+  if (catchDate > today) {
     return Response.json({ error: 'Catch date cannot be in the future.' }, { status: 400 });
   }
 
