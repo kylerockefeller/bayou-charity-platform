@@ -1,4 +1,4 @@
-import { isMissingCropColumn, sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
+import { cropConstraintMessage, isMissingCropColumn, sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,6 +71,8 @@ export async function POST(request: Request) {
       const code = updated && typeof updated === 'object' && 'code' in updated
         ? String((updated as { code?: unknown }).code ?? '')
         : '';
+      const constraint = cropConstraintMessage({ message, code });
+      if (constraint) return Response.json({ ok: false, error: constraint });
       if (isMissingCropColumn({ message, code })) {
         return Response.json({ ok: false, error: 'Crop columns are not in the database yet. Apply the gallery photo crop migration first.' });
       }

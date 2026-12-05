@@ -47,8 +47,8 @@ export function pinImageBox(crop: PinCrop, frame: PinSize, image: PinSize): {
   };
 }
 
-/** At cover, keep at least this much of the cropped side. Otherwise pull back toward contain. */
-export const AUTO_VISIBLE_FRACTION = 0.78;
+/** Cover is used only when it would hide less than this much of the photo. */
+export const AUTO_COVER_SLACK = 0.08;
 
 export function hasSavedCrop(row: {
   photo_crop_x?: number | null;
@@ -62,8 +62,9 @@ export function hasSavedCrop(row: {
 
 /**
  * Default framing when nobody has saved a crop.
- * Zoom never goes past cover (1). A tall photo in a wide frame pulls back
- * toward contain and sits high in the frame so the top, where heads are, stays.
+ * A photo that would lose more than a sliver under cover is shown whole
+ * (contain). The empty frame is a letterbox. Zoom never goes past cover,
+ * so a head at the top of a tall photo stays in the picture.
  */
 export function autoFitCrop(
   frame: PinSize,
@@ -75,17 +76,11 @@ export function autoFitCrop(
   const frameAspect = frame.width / frame.height;
   const portrait = imageAspect < frameAspect;
   const visibleAtCover = portrait ? imageAspect / frameAspect : frameAspect / imageAspect;
-  let zoom = 1;
-  if (visibleAtCover < AUTO_VISIBLE_FRACTION) {
-    zoom = Math.max(contain, Math.min(1, visibleAtCover / AUTO_VISIBLE_FRACTION));
-  }
+  const zoom = visibleAtCover >= 1 - AUTO_COVER_SLACK ? 1 : contain;
+  if (zoom < 1) return sanitizeCrop({ x: 50, y: 50, zoom });
   const x = clamp(subject?.x, 0, 100, 50);
   const y = clamp(subject?.y, 0, 100, portrait ? 8 : 46);
-  return sanitizeCrop({
-    x,
-    y: portrait ? Math.min(y, subject ? 32 : 12) : y,
-    zoom,
-  });
+  return sanitizeCrop({ x, y: portrait ? Math.min(y, 12) : y, zoom });
 }
 
 export function displayCrop(
@@ -196,14 +191,34 @@ export function placePinImage(img: HTMLImageElement, frame: HTMLElement, crop: P
   img.style.height = `${box.height}px`;
   img.style.left = `${box.left}px`;
   img.style.top = `${box.top}px`;
+  const frameEl = img.parentElement;
+  if (!frameEl) return;
+  let fill = frameEl.querySelector('img[data-pin-fill]');
+  if (crop.zoom < 0.98) {
+    if (!fill) {
+      const created = document.createElement('img');
+      created.dataset.pinFill = '1';
+      created.alt = '';
+      created.setAttribute('aria-hidden', 'true');
+      frameEl.insertBefore(created, img);
+      fill = created;
+    }
+    const backdrop = fill as HTMLImageElement;
+    backdrop.src = img.src;
+    backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(18px);transform:scale(1.12);';
+  } else if (fill) {
+    fill.remove();
+  }
 }
 
 export function isMissingCropColumn(error: { message?: string; code?: string } | null): boolean {
   if (!error) return false;
-  const message = (error.message ?? '').toLowerCase();
-  return error.code === '42703'
-    || error.code === 'PGRST204'
-    || message.includes('photo_crop');
+  return error.code === '42703' || error.code === 'PGRST204';
+}
+
+export function cropConstraintMessage(error: { message?: string; code?: string } | null): string | null {
+  if (error?.code !== '23514') return null;
+  return 'Zoom must be greater than 0 and no more than 4.';
 }
 
 function clamp(value: number | null | undefined, min: number, max: number, fallback: number): number {

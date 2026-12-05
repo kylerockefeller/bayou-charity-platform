@@ -95,7 +95,16 @@ export function CroppedPinPhoto({
   }, [src]);
 
   return (
-    <div ref={frameRef} className="absolute inset-0 overflow-hidden">
+    <div ref={frameRef} className="absolute inset-0 overflow-hidden bg-green-deep/30">
+      {framing.zoom < 0.98 && (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={src}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
+        />
+      )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}

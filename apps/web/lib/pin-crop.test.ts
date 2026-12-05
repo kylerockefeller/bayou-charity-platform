@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { autoFitCrop, displayCrop, focalPointFromLuma, jpegSize } from './pin-crop.ts';
+import { autoFitCrop, containZoomFor, cropConstraintMessage, displayCrop, focalPointFromLuma, isMissingCropColumn, jpegSize } from './pin-crop.ts';
 
-test('a tall portrait in a wide frame stays under cover and keeps the top', () => {
-  const frame = { width: 800, height: 400 };
-  const image = { width: 3000, height: 4000 };
+test('a tall portrait is shown whole instead of covered', () => {
+  const frame = { width: 800, height: 600 };
+  const image = { width: 739, height: 1600 };
   const crop = autoFitCrop(frame, image);
+  assert.ok(Math.abs(crop.zoom - containZoomFor(frame, image)) < 0.001);
+  assert.ok(crop.zoom < 0.4);
   assert.ok(crop.zoom <= 1);
-  assert.ok(crop.zoom < 0.6);
-  assert.ok(crop.y <= 12);
+  assert.equal(crop.y, 50);
 });
 
 test('a photo close to the frame uses cover and does not zoom past it', () => {
@@ -25,14 +26,23 @@ test('a saved manual crop wins over auto-fit', () => {
   assert.equal(crop.zoom, 1.4);
 });
 
-test('no saved crop uses auto-fit', () => {
+test('no saved crop uses the whole-photo fit', () => {
+  const frame = { width: 800, height: 400 };
+  const image = { width: 3000, height: 4000 };
   const crop = displayCrop(
     { photo_crop_x: null, photo_crop_y: null, photo_crop_zoom: null },
-    { width: 800, height: 400 },
-    { width: 3000, height: 4000 },
+    frame,
+    image,
   );
-  assert.ok(crop.zoom < 1);
-  assert.ok(crop.y <= 12);
+  assert.ok(Math.abs(crop.zoom - containZoomFor(frame, image)) < 0.001);
+});
+
+test('a constraint failure is not reported as a missing column', () => {
+  assert.equal(isMissingCropColumn({ code: '42703', message: 'column photo_crop_zoom does not exist' }), true);
+  assert.equal(isMissingCropColumn({ code: 'PGRST204', message: 'photo_crop_zoom' }), true);
+  assert.equal(isMissingCropColumn({ code: '23514', message: 'pins_photo_crop_zoom_min' }), false);
+  assert.equal(cropConstraintMessage({ code: '23514', message: 'pins_photo_crop_zoom_min' }), 'Zoom must be greater than 0 and no more than 4.');
+  assert.equal(cropConstraintMessage({ code: '42703' }), null);
 });
 
 test('contrast near the top pulls the focal point upward', () => {
