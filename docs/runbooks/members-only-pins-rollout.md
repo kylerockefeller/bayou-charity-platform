@@ -1,0 +1,89 @@
+# Members-only pins rollout
+
+Use this when taking the members-only map live. Do the work in a quiet window. One signed-in admin runs the relocate once, from one browser tab.
+
+Production targets, only when Kyle has asked for the live rollout:
+
+- Worker: `bayou-charity-web`
+- Site: `https://bayoucharity.org`
+- Supabase: `osiramhnynhwmlfyuqcp`
+
+Staging, where this was proven:
+
+- Worker: `bayou-charity-web-staging`
+- Site: `https://bayou-charity-web-staging.bayoucharity.workers.dev`
+- Supabase: `sycwrikoirwwqnqtznru`
+
+Do not point these steps at the other project.
+
+## Before anything is deleted
+
+Take a backup and store it off the platform. Not in this repo, not on the worker, not in the Supabase project you are about to change.
+
+1. Export every pin pointer:
+
+```sql
+copy (
+  select id, user_id, photo_url
+  from public.pins
+  order by id
+) to stdout with csv header;
+```
+
+2. Download every object in the `pin-photos` bucket with the service role. Keep the storage path next to each file. A public URL is not a backup once the bucket is private.
+
+3. Confirm the production worker already has `SUPABASE_SERVICE_ROLE_KEY` and the `IMAGES` binding. Share images resize through Images and read private objects with the service role. Relocate also uses the service role. If either is missing, stop.
+
+## Order
+
+1. Deploy this web release to the production worker before the bucket is private. Signed pin URLs and the share route work while the bucket is still public. Making the bucket private first breaks the previous worker.
+2. Apply these four files on the production database, back to back, in this order:
+   - `supabase/migrations/20261205120000_members_only_pin_photos.sql`
+   - `supabase/migrations/20261205121000_pin_source_column_grants.sql`
+   - `supabase/migrations/20261205122000_restore_member_pin_writes.sql`
+   - `supabase/migrations/20261205130000_pin_guard_search_path_and_rate.sql`
+3. Apply `supabase/migrations/20261205140000_pin_relocate_lock.sql` before anyone calls relocate. It is the one-run lock.
+4. File 2 alone blocks member pin inserts until file 3 runs. Do not pause between them.
+5. The column revoke does not stick. `has_column_privilege` stays true because the table grant covers every column. `protect_pin_source_columns()` is the guard. Confirm it before the admin tool is used:
+
+```sql
+select public.pin_source_guard_ready();
+```
+
+That must be true. Then, as a non-admin member, insert or update a pin that sets `source_member_id`. The stored value must be null.
+6. Confirm anon cannot execute `public.is_approved_member()`.
+
+## Run relocate once
+
+Sign in as an approved admin on the production origin. Open one tab. In the console:
+
+```javascript
+fetch('/api/admin/relocate-pin-photos', {
+  method: 'POST',
+  credentials: 'same-origin',
+  headers: { 'Content-Type': 'application/json' },
+  body: '{}'
+}).then(async (response) => {
+  console.log(response.status, await response.json());
+});
+```
+
+The browser sends `Origin` for you. `Content-Type` must be `application/json`. A second tab started while this one is still running gets **409** `A relocate is already running.` Wait for the first call to finish. A later call is a no-op for pins already at `{userId}/r/{uuid}.ext`: `moved` is 0 and those rows are `skipped`.
+
+The route copies each other pin object to `{userId}/r/{uuid}.ext`, reads the copy back, and continues only when the SHA-256 matches. A mismatch deletes the copy and stops the run with **500**. It does not update that pin. Unused objects are deleted only when they are older than one hour and the pin list was read in full. A young leftover is kept. An incomplete pin list aborts before any unused photo is deleted.
+
+## After
+
+1. Plain GET of a previously public pin URL, with no cache-busting query. Expect 400 or 404 from the origin. A CDN entry from before the delete can still serve a cached 200 until its `max-age` (seen on staging as 3600 seconds).
+2. `/_next/image?url=<that old URL>` must reject the URL. `pin-photos` is not a Next image remote pattern.
+3. Signed out, `/share/catch/<id>` and `/api/share-image?kind=pin&id=<id>` return a JPEG with no EXIF and no coordinates. Share responses are cached for 24 hours (`Cache-Control: public, max-age=86400`, and the worker cache is keyed only by kind, id, variant, and download). A photo you replace can keep serving the previous JPEG for up to a day.
+4. An approved member still sees pins and photos. A signed-out visitor does not. Fish Pics stays visible and says “Sign in as a member to see Fish Pics.”
+5. A non-admin `POST /api/admin/pin-from-gallery` returns 403.
+
+## Rollback
+
+Fix forward. Deploying the previous worker does not bring the old objects back, and those paths are what the previous app requests.
+
+If a pin photo was deleted by mistake, restore that object and its `photo_url` from the off-platform backup. Do not make `pin-photos` public again to “undo” the relocate. That brings the coordinate leak back and does not recreate deleted files.
+
+Leave `source_submission_id`, `source_member_id`, `protect_pin_source_columns()`, `pin_gallery_audit`, `pin_gallery_rate`, and `pin_relocate_lock` in place.

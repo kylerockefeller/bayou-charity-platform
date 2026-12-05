@@ -118,10 +118,17 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
   // gallery is a highlight reel, so archived pins STAY visible here — do not
   // re-add an archived_at filter: it silently drained this tab to empty once
   // every pin aged out (found 2026-07-28). Pins are readable by approved members.
-  // Signed-out visitors get none; the public event gallery is unchanged.
+  // Signed-out visitors get none. Do not query pins until we know they are
+  // signed in, or the anon request 401s in the console. The public event
+  // gallery is unchanged.
   useEffect(() => {
     if (activeEventId !== FISH_PICS_TAB) return;
-    if (fishLoaded || fishLoading) return;
+    if (!authReady || fishLoaded || fishLoading) return;
+    if (!user) {
+      setFishPins([]);
+      setFishLoaded(true);
+      return;
+    }
 
     setFishLoading(true);
     const supabase = createClient();
@@ -177,7 +184,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
         setFishLoaded(true);
         setFishLoading(false);
       });
-  }, [activeEventId, fishLoaded, fishLoading]);
+  }, [activeEventId, fishLoaded, fishLoading, authReady, user]);
 
   // Derive the displayed images from active tab + active event
   const displayImages = useMemo<GalleryImage[]>(() => {

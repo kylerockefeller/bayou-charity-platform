@@ -1,8 +1,11 @@
 import { pinPhotoPath } from '@/lib/pin-photo';
+import { copyBytesMatch, isRelocatedPinPath, orphanIsDeletable } from '@/lib/pin-relocate';
 
 export const dynamic = 'force-dynamic';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 20;
 
 // One-time deploy step. Copies every pin photo to a new object path, points
 // pins.photo_url at that path, verifies the copy, then deletes the old object
@@ -43,120 +46,188 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Only an admin can relocate pin photos.' }, { status: 403 });
   }
 
-  const pinsResponse = await fetch(`${url}/rest/v1/pins?select=id,user_id,photo_url`, {
-    headers: serviceHeaders(serviceKey),
-  });
-  const pins = await pinsResponse.json().catch(() => null);
-  if (!pinsResponse.ok || !Array.isArray(pins)) {
-    return Response.json({ error: 'Could not read pins.' }, { status: 500 });
+  const started = await rpc(url, serviceKey, 'begin_pin_relocate', { actor: adminId });
+  if (started !== true) {
+    return Response.json({ error: 'A relocate is already running.' }, { status: 409 });
   }
 
   let moved = 0;
+  let skipped = 0;
   let deleted = 0;
-  for (const pin of pins) {
-    const oldPath = pinPhotoPath(typeof pin.photo_url === 'string' ? pin.photo_url : null);
-    const owner = typeof pin.user_id === 'string' && UUID.test(pin.user_id) ? pin.user_id : adminId;
-    if (!oldPath || typeof pin.id !== 'string') continue;
-    const ext = oldPath.split('.').pop()?.toLowerCase();
-    const suffix = ext === 'png' || ext === 'webp' || ext === 'gif' ? ext : 'jpg';
-    const newPath = `${owner}/${crypto.randomUUID()}.${suffix}`;
-    const source = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(oldPath)}`, {
-      headers: serviceHeaders(serviceKey),
-    });
-    if (!source.ok) continue;
-    const bytes = new Uint8Array(await source.arrayBuffer());
-    if (bytes.byteLength === 0) continue;
-    const type = source.headers.get('content-type')?.split(';')[0] || 'image/jpeg';
-    const uploaded = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(newPath)}`, {
-      method: 'POST',
-      headers: { ...serviceHeaders(serviceKey), 'Content-Type': type, 'x-upsert': 'false' },
-      body: Buffer.from(bytes),
-    });
-    if (!uploaded.ok) {
-      return Response.json({ error: 'Could not copy a pin photo.', moved, deleted }, { status: 500 });
+  try {
+    const pins = await readPins(url, serviceKey);
+    if (pins === 'incomplete') {
+      return Response.json({ error: 'The pin list was incomplete, so nothing was deleted.' }, { status: 500 });
     }
-    const check = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(newPath)}`, {
-      headers: serviceHeaders(serviceKey),
-    });
-    const copied = new Uint8Array(await check.arrayBuffer());
-    if (!check.ok || copied.byteLength !== bytes.byteLength) {
-      await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(newPath)}`, {
-        method: 'DELETE',
-        headers: serviceHeaders(serviceKey),
-      }).catch(() => undefined);
-      return Response.json({ error: 'The copied pin photo did not match.', moved, deleted }, { status: 500 });
-    }
-    const update = await fetch(`${url}/rest/v1/pins?id=eq.${encodeURIComponent(pin.id)}`, {
-      method: 'PATCH',
-      headers: {
-        ...serviceHeaders(serviceKey),
-        'Content-Type': 'application/json',
-        Prefer: 'return=representation',
-      },
-      body: JSON.stringify({ photo_url: newPath }),
-    });
-    const updated = await update.json().catch(() => null);
-    if (!update.ok || !Array.isArray(updated) || updated[0]?.photo_url !== newPath) {
-      await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(newPath)}`, {
-        method: 'DELETE',
-        headers: serviceHeaders(serviceKey),
-      }).catch(() => undefined);
-      return Response.json({ error: 'Could not point the pin at the new photo.', moved, deleted }, { status: 500 });
-    }
-    if (oldPath !== newPath) {
-      const removed = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(oldPath)}`, {
-        method: 'DELETE',
+
+    for (const pin of pins) {
+      const oldPath = pinPhotoPath(typeof pin.photo_url === 'string' ? pin.photo_url : null);
+      const owner = typeof pin.user_id === 'string' && UUID.test(pin.user_id) ? pin.user_id : adminId;
+      if (!oldPath || typeof pin.id !== 'string') continue;
+      if (isRelocatedPinPath(oldPath)) {
+        if (pin.photo_url !== oldPath) {
+          await pointPin(url, serviceKey, pin.id, oldPath);
+        }
+        skipped += 1;
+        continue;
+      }
+      const ext = oldPath.split('.').pop()?.toLowerCase();
+      const suffix = ext === 'png' || ext === 'webp' || ext === 'gif' ? ext : 'jpg';
+      const newPath = `${owner}/r/${crypto.randomUUID()}.${suffix}`;
+      const source = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(oldPath)}`, {
         headers: serviceHeaders(serviceKey),
       });
-      if (removed.ok || removed.status === 404) deleted += 1;
+      if (!source.ok) continue;
+      const bytes = new Uint8Array(await source.arrayBuffer());
+      if (bytes.byteLength === 0) continue;
+      const type = source.headers.get('content-type')?.split(';')[0] || 'image/jpeg';
+      const uploaded = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(newPath)}`, {
+        method: 'POST',
+        headers: { ...serviceHeaders(serviceKey), 'Content-Type': type, 'x-upsert': 'false' },
+        body: Buffer.from(bytes),
+      });
+      if (!uploaded.ok) {
+        return Response.json({ error: 'Could not copy a pin photo.', moved, skipped, deleted }, { status: 500 });
+      }
+      const check = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(newPath)}`, {
+        headers: serviceHeaders(serviceKey),
+      });
+      const copied = new Uint8Array(await check.arrayBuffer());
+      if (!check.ok || !(await copyBytesMatch(bytes, copied))) {
+        await removeObject(url, serviceKey, newPath);
+        return Response.json({ error: 'The copied pin photo did not match.', moved, skipped, deleted }, { status: 500 });
+      }
+      const pointed = await pointPin(url, serviceKey, pin.id, newPath);
+      if (!pointed) {
+        await removeObject(url, serviceKey, newPath);
+        return Response.json({ error: 'Could not point the pin at the new photo.', moved, skipped, deleted }, { status: 500 });
+      }
+      if (oldPath !== newPath) {
+        const removed = await removeObject(url, serviceKey, oldPath);
+        if (removed) deleted += 1;
+      }
+      moved += 1;
     }
-    moved += 1;
-  }
 
-  const currentResponse = await fetch(`${url}/rest/v1/pins?select=photo_url`, {
-    headers: serviceHeaders(serviceKey),
-  });
-  const currentPins = await currentResponse.json().catch(() => null);
-  const live = new Set<string>();
-  if (Array.isArray(currentPins)) {
-    for (const pin of currentPins) {
+    const livePins = await readPins(url, serviceKey);
+    if (livePins === 'incomplete') {
+      return Response.json({ error: 'The pin list was incomplete, so unused photos were kept.', moved, skipped, deleted }, { status: 500 });
+    }
+    const live = new Set<string>();
+    for (const pin of livePins) {
       const path = pinPhotoPath(typeof pin.photo_url === 'string' ? pin.photo_url : null);
       if (path) live.add(path);
     }
-  }
-  const leftovers = await listObjects(url, serviceKey, '');
-  for (const path of leftovers) {
-    if (live.has(path)) continue;
-    const removed = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(path)}`, {
-      method: 'DELETE',
-      headers: serviceHeaders(serviceKey),
-    });
-    if (removed.ok || removed.status === 404) deleted += 1;
-  }
+    const leftovers = await listObjects(url, serviceKey, '');
+    if (leftovers === 'incomplete') {
+      return Response.json({ error: 'The photo list was incomplete, so unused photos were kept.', moved, skipped, deleted }, { status: 500 });
+    }
+    const now = Date.now();
+    for (const object of leftovers) {
+      if (live.has(object.path) || !orphanIsDeletable(object.createdAt, now)) continue;
+      const removed = await removeObject(url, serviceKey, object.path);
+      if (removed) deleted += 1;
+    }
 
-  return Response.json({ ok: true, moved, deleted });
+    return Response.json({ ok: true, moved, skipped, deleted });
+  } finally {
+    await rpc(url, serviceKey, 'finish_pin_relocate', {});
+  }
 }
 
-async function listObjects(url: string, serviceKey: string, prefix: string): Promise<string[]> {
-  const response = await fetch(`${url}/storage/v1/object/list/pin-photos`, {
+type PinRow = { id?: string; user_id?: string; photo_url?: string };
+type StoredObject = { path: string; createdAt: string | null };
+
+async function readPins(url: string, serviceKey: string): Promise<PinRow[] | 'incomplete'> {
+  const pins: PinRow[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const from = page * PAGE_SIZE;
+    const response = await fetch(
+      `${url}/rest/v1/pins?select=id,user_id,photo_url&order=id.asc`,
+      {
+        headers: {
+          ...serviceHeaders(serviceKey),
+          Range: `${from}-${from + PAGE_SIZE - 1}`,
+          Prefer: 'count=exact',
+        },
+      },
+    );
+    const rows = await response.json().catch(() => null);
+    if (!response.ok || !Array.isArray(rows)) return 'incomplete';
+    pins.push(...rows);
+    const total = totalFrom(response.headers.get('content-range'));
+    if (rows.length < PAGE_SIZE) return total === null || pins.length === total ? pins : 'incomplete';
+    if (page === MAX_PAGES - 1) return 'incomplete';
+  }
+  return 'incomplete';
+}
+
+function totalFrom(contentRange: string | null): number | null {
+  const match = contentRange?.match(/\/(\d+)$/);
+  if (!match) return null;
+  return Number(match[1]);
+}
+
+async function pointPin(url: string, serviceKey: string, id: string, photoUrl: string): Promise<boolean> {
+  const update = await fetch(`${url}/rest/v1/pins?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      ...serviceHeaders(serviceKey),
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify({ photo_url: photoUrl }),
+  });
+  const updated = await update.json().catch(() => null);
+  return update.ok && Array.isArray(updated) && updated[0]?.photo_url === photoUrl;
+}
+
+async function removeObject(url: string, serviceKey: string, storagePath: string): Promise<boolean> {
+  const removed = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(storagePath)}`, {
+    method: 'DELETE',
+    headers: serviceHeaders(serviceKey),
+  }).catch(() => null);
+  return removed !== null && (removed.ok || removed.status === 404);
+}
+
+async function rpc(url: string, serviceKey: string, fn: string, body: Record<string, unknown>): Promise<unknown> {
+  const response = await fetch(`${url}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { ...serviceHeaders(serviceKey), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prefix, limit: 1000, offset: 0 }),
+    body: JSON.stringify(body),
   });
-  const rows = await response.json().catch(() => null);
-  if (!response.ok || !Array.isArray(rows)) return [];
-  const paths: string[] = [];
-  for (const row of rows) {
-    const name = typeof row?.name === 'string' ? row.name : '';
-    if (!name) continue;
-    const path = prefix ? `${prefix}${name}` : name;
-    if (row.id == null) {
-      paths.push(...await listObjects(url, serviceKey, `${path}/`));
-    } else {
-      paths.push(path);
+  if (!response.ok) return null;
+  return response.json().catch(() => null);
+}
+
+async function listObjects(url: string, serviceKey: string, prefix: string): Promise<StoredObject[] | 'incomplete'> {
+  const objects: StoredObject[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const response = await fetch(`${url}/storage/v1/object/list/pin-photos`, {
+      method: 'POST',
+      headers: { ...serviceHeaders(serviceKey), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefix, limit: PAGE_SIZE, offset: page * PAGE_SIZE }),
+    });
+    const rows = await response.json().catch(() => null);
+    if (!response.ok || !Array.isArray(rows)) return 'incomplete';
+    for (const row of rows) {
+      const name = typeof row?.name === 'string' ? row.name : '';
+      if (!name) continue;
+      const path = prefix ? `${prefix}${name}` : name;
+      if (row.id == null) {
+        const nested = await listObjects(url, serviceKey, `${path}/`);
+        if (nested === 'incomplete') return 'incomplete';
+        objects.push(...nested);
+      } else {
+        objects.push({
+          path,
+          createdAt: typeof row.created_at === 'string' ? row.created_at : null,
+        });
+      }
     }
+    if (rows.length < PAGE_SIZE) return objects;
   }
-  return paths;
+  return 'incomplete';
 }
 
 function sameOrigin(request: Request): boolean {
