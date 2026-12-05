@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
 import { MemberLoadError } from '@/lib/member-session';
 import { isMissingCropColumn, normalizePinCrop } from '@/lib/pin-crop';
-import { optimizedImageSrc } from '@/lib/images';
 import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEditor';
 import { removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { backfillArchived } from '@/lib/backfill';
@@ -315,7 +314,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
                 onClick={() => setExpandedPhoto(pin)}
               >
                 <CroppedPinPhoto
-                  src={optimizedImageSrc(pin.photo_url, 1200)}
+                  src={pin.photo_url}
                   alt={pin.caption ?? 'catch photo'}
                   crop={normalizePinCrop(pin)}
                 />
@@ -495,7 +494,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
           onClick={e => e.stopPropagation()}
         >
           <CroppedPinPhoto
-            src={optimizedImageSrc(expandedPhoto.photo_url, 1200)}
+            src={expandedPhoto.photo_url}
             alt="Expanded catch photo"
             crop={normalizePinCrop(expandedPhoto)}
           />

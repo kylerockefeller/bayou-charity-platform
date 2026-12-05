@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { optimizedImageSrc } from '@/lib/images';
 import {
   MAX_PIN_ZOOM,
   PIN_PHOTO_ASPECT,
@@ -265,7 +264,7 @@ export function PinCropEditor({
           onPointerCancel={onPointerEnd}
         >
           <CroppedPinPhoto
-            src={optimizedImageSrc(pin.photo_url, 1200)}
+            src={pin.photo_url}
             alt={pin.caption ?? 'Pin photo'}
             crop={crop}
             onNaturalSize={setNatural}

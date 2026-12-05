@@ -145,9 +145,8 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
   if (kind === 'gallery') {
     const row = await galleryRow(supabase, id);
     const storagePath = row && typeof row.storage_path === 'string' ? row.storage_path : '';
-    if (!row || !storagePath || storagePath.includes('..')) return null;
-    const bucket = row.status === 'approved' ? 'gallery-public' : 'gallery-pending';
-    const target = storageUrl(supabase, bucket, storagePath);
+    if (!row || row.status !== 'approved' || !storagePath || storagePath.includes('..')) return null;
+    const target = storageUrl(supabase, 'gallery-public', storagePath);
     return {
       title: ogTitle(displayName(row)),
       species: null,

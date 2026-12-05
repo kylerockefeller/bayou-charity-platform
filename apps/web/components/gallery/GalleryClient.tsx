@@ -78,6 +78,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
   const [activeTab, setActiveTab] = useState<GalleryTab>('photos');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [fishPins, setFishPins] = useState<GalleryImage[]>([]);
   const [fishLoading, setFishLoading] = useState(false);
   // Guard on "has the fetch completed" rather than fishPins.length: a length
@@ -96,9 +97,16 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
     supabase.auth.getUser().then(async ({ data }) => {
       if (!mounted) return;
       setUser(data.user);
-      if (!data.user) return;
+      if (!data.user) {
+        setAuthReady(true);
+        return;
+      }
       const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
-      if (mounted) setIsAdmin(profile?.role === 'admin');
+      if (!mounted) return;
+      setIsAdmin(profile?.role === 'admin');
+      setAuthReady(true);
+    }).finally(() => {
+      if (mounted) setAuthReady(true);
     });
     return () => { mounted = false; };
   }, []);
@@ -363,6 +371,10 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
               {activeEventId === FISH_PICS_TAB && fishLoading ? (
                 <p className="font-serif text-sm text-text-mid dark:text-cream/60 py-8 text-center">
                   Loading fish pics…
+                </p>
+              ) : activeEventId === FISH_PICS_TAB && authReady && !user ? (
+                <p className="font-serif text-sm text-text-mid dark:text-cream/60 py-8 text-center">
+                  Sign in as a member to see Fish Pics.
                 </p>
               ) : displayImages.length === 0 ? (
                 <p className="font-serif text-sm text-text-mid dark:text-cream/60 py-8 text-center">

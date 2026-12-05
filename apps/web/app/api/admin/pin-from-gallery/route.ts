@@ -1,7 +1,9 @@
+import { isRealDate } from '@/lib/jpeg-metadata';
+import { lightShareJpeg } from '@/lib/share/light';
+
 export const dynamic = 'force-dynamic';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_BYTES = 8_000_000;
 
 type Body = {
@@ -15,6 +17,13 @@ type Body = {
 };
 
 export async function POST(request: Request) {
+  if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+    return Response.json({ error: 'Send the pin as JSON.' }, { status: 415 });
+  }
+  if (!sameOrigin(request)) {
+    return Response.json({ error: 'Open the map and try again.' }, { status: 403 });
+  }
+
   let body: Body;
   try {
     body = await request.json();
@@ -43,10 +52,12 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Drop the pin on the map first.' }, { status: 400 });
   }
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
-  if (!DATE.test(catchDate) || catchDate > today) {
+  if (!isRealDate(catchDate) || catchDate > today) {
     return Response.json({ error: 'Catch date cannot be in the future.' }, { status: 400 });
   }
 
+  let copiedPath: string | null = null;
+  let pinId = '';
   try {
     const accessToken = accessTokenFromCookie(request.headers.get('cookie'));
     if (!accessToken) return Response.json({ error: 'You must be signed in.' }, { status: 401 });
@@ -70,6 +81,11 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Only an admin can pin a gallery photo.' }, { status: 403 });
     }
 
+    const guard = await rpc(url, serviceKey, 'pin_source_guard_ready', {});
+    if (guard !== true) {
+      return Response.json({ error: 'Pin credit protection is not ready.' }, { status: 503 });
+    }
+
     const submissionResponse = await fetch(
       `${url}/rest/v1/gallery_submissions?id=eq.${encodeURIComponent(submissionId)}&select=id,status,storage_path,member_id`,
       { headers: serviceHeaders(serviceKey) },
@@ -89,6 +105,11 @@ export async function POST(request: Request) {
       return Response.json({ error: 'That gallery photo is not approved.' }, { status: 400 });
     }
 
+    const allowed = await rpc(url, serviceKey, 'consume_pin_gallery_attempt', { actor: adminId });
+    if (allowed !== true) {
+      return Response.json({ error: 'Too many gallery pins. Try again in a few minutes.' }, { status: 429 });
+    }
+
     const source = await fetch(`${url}/storage/v1/object/gallery-public/${encodePath(storagePath)}`, {
       headers: serviceHeaders(serviceKey),
     });
@@ -99,22 +120,24 @@ export async function POST(request: Request) {
     if (bytes.byteLength === 0 || bytes.byteLength > MAX_BYTES) {
       return Response.json({ error: 'That gallery photo cannot be copied.' }, { status: 400 });
     }
-    const contentType = imageType(source.headers.get('content-type'), storagePath);
-    if (!contentType) {
+    const cleaned = await lightShareJpeg(bytes, 'square');
+    if (!isJpeg(cleaned)) {
       return Response.json({ error: 'That gallery photo cannot be copied.' }, { status: 400 });
     }
 
-    const destPath = `${adminId}/${crypto.randomUUID()}.${extensionFor(contentType, storagePath)}`;
+    const destPath = `${adminId}/${crypto.randomUUID()}.jpg`;
+    copiedPath = destPath;
     const uploaded = await fetch(`${url}/storage/v1/object/pin-photos/${encodePath(destPath)}`, {
       method: 'POST',
       headers: {
         ...serviceHeaders(serviceKey),
-        'Content-Type': contentType,
+        'Content-Type': 'image/jpeg',
         'x-upsert': 'false',
       },
-      body: bytes,
+      body: Buffer.from(cleaned),
     });
     if (!uploaded.ok) {
+      copiedPath = null;
       return Response.json({ error: 'Could not copy the gallery photo.' }, { status: 500 });
     }
 
@@ -140,9 +163,11 @@ export async function POST(request: Request) {
       }),
     });
     const pins = await pinResponse.json().catch(() => null);
-    const pinId = Array.isArray(pins) && typeof pins[0]?.id === 'string' ? pins[0].id : '';
+    pinId = Array.isArray(pins) && typeof pins[0]?.id === 'string' ? pins[0].id : '';
     if (!pinResponse.ok || !UUID.test(pinId)) {
       await removeObject(url, serviceKey, destPath);
+      copiedPath = null;
+      pinId = '';
       return Response.json({ error: 'Could not save the pin.' }, { status: 500 });
     }
 
@@ -166,13 +191,48 @@ export async function POST(request: Request) {
         headers: serviceHeaders(serviceKey),
       });
       await removeObject(url, serviceKey, destPath);
+      copiedPath = null;
+      pinId = '';
       return Response.json({ error: 'Could not record the pin.' }, { status: 500 });
     }
 
-    return Response.json({ ok: true, pinId });
+    copiedPath = null;
+    pinId = '';
+    return Response.json({ ok: true, pinId: pins[0].id });
   } catch {
+    if (pinId) {
+      await fetch(`${url}/rest/v1/pins?id=eq.${encodeURIComponent(pinId)}`, {
+        method: 'DELETE',
+        headers: serviceHeaders(serviceKey),
+      }).catch(() => undefined);
+    }
+    if (copiedPath) await removeObject(url, serviceKey, copiedPath);
     return Response.json({ error: 'Could not pin that gallery photo.' }, { status: 500 });
   }
+}
+
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return false;
+  try {
+    return new URL(origin).host === new URL(request.url).host;
+  } catch {
+    return false;
+  }
+}
+
+async function rpc(url: string, serviceKey: string, fn: string, body: Record<string, unknown>): Promise<unknown> {
+  const response = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { ...serviceHeaders(serviceKey), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) return null;
+  return response.json().catch(() => null);
+}
+
+function isJpeg(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8;
 }
 
 function serviceHeaders(serviceKey: string): Record<string, string> {
@@ -181,26 +241,6 @@ function serviceHeaders(serviceKey: string): Record<string, string> {
 
 function encodePath(storagePath: string): string {
   return storagePath.split('/').map((part) => encodeURIComponent(part)).join('/');
-}
-
-function imageType(header: string | null, storagePath: string): string | null {
-  const type = (header ?? '').split(';')[0].trim().toLowerCase();
-  if (type === 'image/jpeg' || type === 'image/png' || type === 'image/webp' || type === 'image/gif') return type;
-  const ext = storagePath.split('.').pop()?.toLowerCase();
-  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
-  if (ext === 'png') return 'image/png';
-  if (ext === 'webp') return 'image/webp';
-  if (ext === 'gif') return 'image/gif';
-  return null;
-}
-
-function extensionFor(contentType: string, storagePath: string): string {
-  if (contentType === 'image/png') return 'png';
-  if (contentType === 'image/webp') return 'webp';
-  if (contentType === 'image/gif') return 'gif';
-  const ext = storagePath.split('.').pop()?.toLowerCase();
-  if (ext === 'jpeg') return 'jpg';
-  return 'jpg';
 }
 
 async function removeObject(url: string, serviceKey: string, storagePath: string): Promise<void> {

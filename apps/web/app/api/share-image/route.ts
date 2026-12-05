@@ -1,4 +1,4 @@
-import { composeShareImage, type ShareVariant } from '@/lib/share/compose';
+import { lightShareJpeg } from '@/lib/share/light';
 import { loadShareRecord, type ShareKind } from '@/lib/share/load';
 
 export const dynamic = 'force-dynamic';
@@ -14,23 +14,29 @@ export async function GET(request: Request) {
     return new Response('Unknown photo.', { status: 404 });
   }
 
+  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  const cache = (caches as { default?: Cache }).default;
+  const cached = cache ? await cache.match(cacheKey).catch(() => undefined) : undefined;
+  if (cached) return cached;
+
   try {
     const record = await loadShareRecord(kind as ShareKind, id);
     if (!record) return new Response('Photo not available.', { status: 404 });
-    const jpeg = await composeShareImage({
-      photo: record.bytes,
-      variant: variant as ShareVariant,
-      crop: record.crop,
-    });
+    const jpeg = await lightShareJpeg(record.bytes, variant);
+    if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) {
+      return new Response('Photo not available.', { status: 404 });
+    }
     const download = url.searchParams.get('download') === '1';
-    return new Response(Buffer.from(jpeg), {
+    const response = new Response(Buffer.from(jpeg), {
       headers: {
         'Content-Type': 'image/jpeg',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': 'public, max-age=86400',
         'X-Content-Type-Options': 'nosniff',
         'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="bayou-charity-catch.jpg"`,
       },
     });
+    if (cache) await cache.put(cacheKey, response.clone()).catch(() => undefined);
+    return response;
   } catch {
     return new Response('Could not prepare the photo.', { status: 500 });
   }

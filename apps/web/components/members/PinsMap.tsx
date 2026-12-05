@@ -7,7 +7,6 @@ import { createClient } from '@bayou/supabase';
 import type { Database } from '@bayou/supabase/types';
 import { colors } from '@bayou/ui/tokens';
 import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
-import { optimizedImageSrc } from '@/lib/images';
 import { normalizePinCrop, placePinImage } from '@/lib/pin-crop';
 import { PinCropEditor } from '@/components/members/PinCropEditor';
 import { removePinPhotoByUrl, removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
@@ -332,7 +331,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
               img.alt = pin.caption ?? 'Catch photo';
               const place = () => placePinImage(img, frame, crop);
               img.addEventListener('load', place);
-              img.src = optimizedImageSrc(pin.photo_url, 640);
+              img.src = pin.photo_url;
               if (img.complete) place();
               frame.appendChild(img);
               popupEl.appendChild(frame);
