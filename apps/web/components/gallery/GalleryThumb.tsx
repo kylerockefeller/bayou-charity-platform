@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Image from 'next/image';
 import { createClient } from '@bayou/supabase';
 import { galleryPhotoUrl, gallerySignedUrl } from '@/lib/gallery';
 import { CroppedPinPhoto } from '@/components/members/PinCropEditor';
@@ -11,7 +10,7 @@ export function GalleryThumb({
   storagePath,
   status,
   alt,
-  sizes,
+  sizes: _sizes,
   crop,
 }: {
   storagePath: string;
@@ -52,8 +51,5 @@ export function GalleryThumb({
   if (!src) {
     return <div className="absolute inset-0 animate-pulse bg-green-deep/10" />;
   }
-  if (crop) {
-    return <CroppedPinPhoto src={src} alt={alt} crop={crop} />;
-  }
-  return <Image src={src} alt={alt} fill className="object-cover" sizes={sizes} />;
+  return <CroppedPinPhoto src={src} alt={alt} crop={crop ?? null} />;
 }

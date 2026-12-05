@@ -8,16 +8,17 @@ const SUBMISSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 // action throws on the staging worker. The original file in Storage is not touched.
 
 export async function POST(request: Request) {
-  let body: { submissionId?: unknown; crop?: PinCrop };
+  let body: { submissionId?: unknown; crop?: PinCrop; reset?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ ok: false, error: 'Could not read the crop.' });
   }
-  if (typeof body.submissionId !== 'string' || !SUBMISSION_ID.test(body.submissionId) || !body.crop) {
+  const reset = body.reset === true;
+  if (typeof body.submissionId !== 'string' || !SUBMISSION_ID.test(body.submissionId) || (!reset && !body.crop)) {
     return Response.json({ ok: false, error: 'Missing photo.' });
   }
-  const safe = sanitizeCrop(body.crop);
+  const safe = reset ? null : sanitizeCrop(body.crop as PinCrop);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -57,11 +58,9 @@ export async function POST(request: Request) {
           'Content-Type': 'application/json',
           Prefer: 'return=representation',
         },
-        body: JSON.stringify({
-          photo_crop_x: safe.x,
-          photo_crop_y: safe.y,
-          photo_crop_zoom: safe.zoom,
-        }),
+        body: JSON.stringify(safe
+          ? { photo_crop_x: safe.x, photo_crop_y: safe.y, photo_crop_zoom: safe.zoom }
+          : { photo_crop_x: null, photo_crop_y: null, photo_crop_zoom: null }),
       },
     );
     const updated = await updateResponse.json().catch(() => null);

@@ -265,7 +265,7 @@ export function MemberGallery({ userId, role }: MemberGalleryProps) {
           onClose={() => setCropTarget(null)}
           onSaved={(crop) => {
             setSubmissions((current) => current.map((item) => item.id === cropTarget.submission.id
-              ? { ...item, photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom }
+              ? { ...item, photo_crop_x: crop?.x ?? null, photo_crop_y: crop?.y ?? null, photo_crop_zoom: crop?.zoom ?? null }
               : item));
             setCropTarget(null);
           }}

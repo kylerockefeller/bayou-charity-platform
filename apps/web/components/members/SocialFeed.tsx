@@ -5,7 +5,7 @@ import { createClient } from '@bayou/supabase';
 import Image from 'next/image';
 import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
 import { MemberLoadError } from '@/lib/member-session';
-import { isMissingCropColumn, normalizePinCrop } from '@/lib/pin-crop';
+import { hasSavedCrop, isMissingCropColumn, normalizePinCrop } from '@/lib/pin-crop';
 import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEditor';
 import { removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { backfillArchived } from '@/lib/backfill';
@@ -316,7 +316,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
                 <CroppedPinPhoto
                   src={pin.photo_url}
                   alt={pin.caption ?? 'catch photo'}
-                  crop={normalizePinCrop(pin)}
+                  crop={hasSavedCrop(pin) ? normalizePinCrop(pin) : null}
                 />
               </div>
             )}
@@ -496,7 +496,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
           <CroppedPinPhoto
             src={expandedPhoto.photo_url}
             alt="Expanded catch photo"
-            crop={normalizePinCrop(expandedPhoto)}
+            crop={hasSavedCrop(expandedPhoto) ? normalizePinCrop(expandedPhoto) : null}
           />
         </div>
         {role === 'admin' && (
@@ -537,12 +537,9 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
         }}
         onClose={() => setCropPin(null)}
         onSaved={(crop) => {
-          setPins((current) => current.map((item) => item.id === cropPin.id
-            ? { ...item, photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom }
-            : item));
-          setExpandedPhoto((current) => current && current.id === cropPin.id
-            ? { ...current, photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom }
-            : current);
+          const fields = { photo_crop_x: crop?.x ?? null, photo_crop_y: crop?.y ?? null, photo_crop_zoom: crop?.zoom ?? null };
+          setPins((current) => current.map((item) => item.id === cropPin.id ? { ...item, ...fields } : item));
+          setExpandedPhoto((current) => current && current.id === cropPin.id ? { ...current, ...fields } : current);
           setCropPin(null);
         }}
       />

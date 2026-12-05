@@ -1,4 +1,5 @@
-import { lightShareJpeg } from '@/lib/share/light';
+import { displayCrop, jpegSize } from '@/lib/pin-crop';
+import { lightShareJpeg, shareFrame } from '@/lib/share/light';
 import { loadShareRecord, type ShareKind } from '@/lib/share/load';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,16 @@ export async function GET(request: Request) {
   try {
     const record = await loadShareRecord(kind as ShareKind, id);
     if (!record) return new Response('Photo not available.', { status: 404 });
-    const jpeg = await lightShareJpeg(record.bytes, variant);
+    const imageSize = jpegSize(record.bytes);
+    const frame = shareFrame(variant);
+    const crop = imageSize
+      ? displayCrop(record.crop ? {
+        photo_crop_x: record.crop.x,
+        photo_crop_y: record.crop.y,
+        photo_crop_zoom: record.crop.zoom,
+      } : null, frame, imageSize)
+      : record.crop;
+    const jpeg = await lightShareJpeg(record.bytes, variant, crop);
     if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) {
       return new Response('Photo not available.', { status: 404 });
     }

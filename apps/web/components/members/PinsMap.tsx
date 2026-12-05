@@ -7,7 +7,7 @@ import { createClient } from '@bayou/supabase';
 import type { Database } from '@bayou/supabase/types';
 import { colors } from '@bayou/ui/tokens';
 import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
-import { normalizePinCrop, placePinImage } from '@/lib/pin-crop';
+import { displayCrop, placePinImage } from '@/lib/pin-crop';
 import { PinCropEditor } from '@/components/members/PinCropEditor';
 import { removePinPhotoByUrl, removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { PhotoShare } from '@/components/share/PhotoShare';
@@ -324,12 +324,19 @@ export function PinsMap({ userId, role }: PinsMapProps) {
           try {
             const url = new URL(pin.photo_url);
             if (url.protocol === 'https:') {
-              const crop = normalizePinCrop(pin);
               const frame = document.createElement('div');
               frame.style.cssText = 'position:relative;width:100%;aspect-ratio:2/1;overflow:hidden;border-radius:8px;margin-bottom:6px;';
               const img = document.createElement('img');
               img.alt = pin.caption ?? 'Catch photo';
-              const place = () => placePinImage(img, frame, crop);
+              const place = () => {
+                const rect = frame.getBoundingClientRect();
+                const crop = displayCrop(
+                  pin,
+                  { width: rect.width || 320, height: rect.height || 160 },
+                  { width: img.naturalWidth || 1, height: img.naturalHeight || 1 },
+                );
+                placePinImage(img, frame, crop);
+              };
               img.addEventListener('load', place);
               img.src = pin.photo_url;
               if (img.complete) place();
@@ -391,7 +398,14 @@ export function PinsMap({ userId, role }: PinsMapProps) {
         if (pin.photo_url) marker.on('popupopen', () => {
           const photo = popupEl.querySelector('img');
           const photoFrame = photo?.parentElement;
-          if (photo && photoFrame) placePinImage(photo, photoFrame, normalizePinCrop(pin));
+          if (photo && photoFrame) {
+            const rect = photoFrame.getBoundingClientRect();
+            placePinImage(photo as HTMLImageElement, photoFrame, displayCrop(
+              pin,
+              { width: rect.width || 320, height: rect.height || 160 },
+              { width: (photo as HTMLImageElement).naturalWidth || 1, height: (photo as HTMLImageElement).naturalHeight || 1 },
+            ));
+          }
         });
         pinsGroup.addLayer(marker);
       });
@@ -858,7 +872,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
             onClose={() => setCropPinId(null)}
             onSaved={(crop) => {
               setPins((current) => current.map((item) => item.id === pin.id
-                ? { ...item, photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom }
+                ? { ...item, photo_crop_x: crop?.x ?? null, photo_crop_y: crop?.y ?? null, photo_crop_zoom: crop?.zoom ?? null }
                 : item));
               setCropPinId(null);
             }}

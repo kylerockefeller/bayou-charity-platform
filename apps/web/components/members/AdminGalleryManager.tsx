@@ -366,6 +366,6 @@ function photoCrop(photo: GallerySubmission): PinCrop | null {
   };
 }
 
-function cropFields(crop: PinCrop) {
-  return { photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom };
+function cropFields(crop: PinCrop | null) {
+  return { photo_crop_x: crop?.x ?? null, photo_crop_y: crop?.y ?? null, photo_crop_zoom: crop?.zoom ?? null };
 }

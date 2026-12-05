@@ -80,6 +80,8 @@ The route copies each other pin object to `{userId}/r/{uuid}.ext`, reads the cop
 4. An approved member still sees pins and photos. A signed-out visitor does not. Fish Pics stays visible and says “Sign in as a member to see Fish Pics.”
 5. A non-admin `POST /api/admin/pin-from-gallery` returns 403.
 
+Auto-fit framing for pin and gallery photos does not add a table or a column. A saved `photo_crop_*` value still wins. Reset clears those three columns back to null.
+
 ## Rollback
 
 Fix forward. Deploying the previous worker does not bring the old objects back, and those paths are what the previous app requests.

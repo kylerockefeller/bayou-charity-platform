@@ -44,8 +44,8 @@ function savedCrop(row: {
   return normalizePinCrop(row);
 }
 
-function submissionToImage(sub: GallerySubmission, index: number, override?: PinCrop): GalleryImage {
-  const crop = override ?? savedCrop(sub);
+function submissionToImage(sub: GallerySubmission, index: number, override?: PinCrop | null): GalleryImage {
+  const crop = override === undefined ? savedCrop(sub) : override;
   return {
     // Bucket derived from status via lib/gallery.ts — submissions reaching this
     // page are approved, so this resolves to the public bucket.
@@ -87,7 +87,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
   const [fishLoaded, setFishLoaded] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [cropImage, setCropImage] = useState<GalleryImage | null>(null);
-  const [cropOverrides, setCropOverrides] = useState<Record<string, PinCrop>>({});
+  const [cropOverrides, setCropOverrides] = useState<Record<string, PinCrop | null>>({});
   const observerRef = useRef<IntersectionObserver | null>(null);
 
   // Auth check
@@ -473,11 +473,11 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
   );
 }
 
-async function savePinCrop(pinId: string, crop: PinCrop): Promise<{ ok: true } | { ok: false; error: string }> {
+async function savePinCrop(pinId: string, crop: PinCrop | null): Promise<{ ok: true } | { ok: false; error: string }> {
   const response = await fetch('/api/pin-crop', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pinId, crop }),
+    body: JSON.stringify(crop ? { pinId, crop } : { pinId, reset: true }),
   });
   const result = await response.json().catch(() => null);
   if (!result || typeof result !== 'object' || !('ok' in result)) {

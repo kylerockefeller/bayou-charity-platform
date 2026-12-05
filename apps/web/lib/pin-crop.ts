@@ -47,6 +47,110 @@ export function pinImageBox(crop: PinCrop, frame: PinSize, image: PinSize): {
   };
 }
 
+/** At cover, keep at least this much of the cropped side. Otherwise pull back toward contain. */
+export const AUTO_VISIBLE_FRACTION = 0.78;
+
+export function hasSavedCrop(row: {
+  photo_crop_x?: number | null;
+  photo_crop_y?: number | null;
+  photo_crop_zoom?: number | null;
+} | null | undefined): boolean {
+  return typeof row?.photo_crop_x === 'number'
+    || typeof row?.photo_crop_y === 'number'
+    || typeof row?.photo_crop_zoom === 'number';
+}
+
+/**
+ * Default framing when nobody has saved a crop.
+ * Zoom never goes past cover (1). A tall photo in a wide frame pulls back
+ * toward contain and sits high in the frame so the top, where heads are, stays.
+ */
+export function autoFitCrop(
+  frame: PinSize,
+  image: PinSize,
+  subject?: { x: number; y: number } | null,
+): PinCrop {
+  const contain = containZoomFor(frame, image);
+  const imageAspect = image.width / image.height;
+  const frameAspect = frame.width / frame.height;
+  const portrait = imageAspect < frameAspect;
+  const visibleAtCover = portrait ? imageAspect / frameAspect : frameAspect / imageAspect;
+  let zoom = 1;
+  if (visibleAtCover < AUTO_VISIBLE_FRACTION) {
+    zoom = Math.max(contain, Math.min(1, visibleAtCover / AUTO_VISIBLE_FRACTION));
+  }
+  const x = clamp(subject?.x, 0, 100, 50);
+  const y = clamp(subject?.y, 0, 100, portrait ? 8 : 46);
+  return sanitizeCrop({
+    x,
+    y: portrait ? Math.min(y, subject ? 32 : 12) : y,
+    zoom,
+  });
+}
+
+export function displayCrop(
+  saved: {
+    photo_crop_x?: number | null;
+    photo_crop_y?: number | null;
+    photo_crop_zoom?: number | null;
+  } | null | undefined,
+  frame: PinSize,
+  image: PinSize,
+  subject?: { x: number; y: number } | null,
+): PinCrop {
+  if (hasSavedCrop(saved)) return normalizePinCrop(saved);
+  return autoFitCrop(frame, image, subject);
+}
+
+/** Centroid of local contrast, weighted toward the top of the photo. */
+export function focalPointFromLuma(luma: number[], width: number, height: number): { x: number; y: number } {
+  if (width < 2 || height < 2 || luma.length < width * height) return { x: 50, y: 20 };
+  let weight = 0;
+  let xSum = 0;
+  let ySum = 0;
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const index = y * width + x;
+      const energy = Math.abs(luma[index] - luma[index - 1]) + Math.abs(luma[index] - luma[index - width]);
+      const yNorm = y / (height - 1);
+      const emphasis = energy * (1.35 - yNorm * 0.7);
+      weight += emphasis;
+      xSum += emphasis * x;
+      ySum += emphasis * y;
+    }
+  }
+  if (weight <= 0) return { x: 50, y: 20 };
+  return {
+    x: (xSum / weight / (width - 1)) * 100,
+    y: (ySum / weight / (height - 1)) * 100,
+  };
+}
+
+export function jpegSize(bytes: Uint8Array): PinSize | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 9 < bytes.length) {
+    if (bytes[offset] !== 0xff) return null;
+    const marker = bytes[offset + 1];
+    if (marker === 0xd8) {
+      offset += 2;
+      continue;
+    }
+    if (marker === 0xd9 || marker === 0xda) return null;
+    const size = (bytes[offset + 2] << 8) | bytes[offset + 3];
+    if (size < 2) return null;
+    const isStartOfFrame = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+    if (isStartOfFrame) {
+      const height = (bytes[offset + 5] << 8) | bytes[offset + 6];
+      const width = (bytes[offset + 7] << 8) | bytes[offset + 8];
+      if (width > 0 && height > 0) return { width, height };
+      return null;
+    }
+    offset += 2 + size;
+  }
+  return null;
+}
+
 export function normalizePinCrop(row: {
   photo_crop_x?: number | null;
   photo_crop_y?: number | null;
