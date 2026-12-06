@@ -17,6 +17,8 @@ import { GALLERY_PHOTO_ASPECT, galleryPhotoUrl, withOptionalCropColumns } from '
 import { PinCropEditor } from '@/components/members/PinCropEditor';
 import { PIN_PHOTO_ASPECT, normalizePinCrop, type PinCrop } from '@/lib/pin-crop';
 import { saveGalleryCrop } from '@/lib/save-gallery-crop';
+import { useCanCrop } from '@/lib/use-can-crop';
+import { withSignedPinPhotos } from '@/lib/pin-photo';
 
 // Lightbox only loads when a photo is clicked — defer its framer-motion AnimatePresence
 const Lightbox = dynamic(() => import('./Lightbox'), { ssr: false });
@@ -43,8 +45,8 @@ function savedCrop(row: {
   return normalizePinCrop(row);
 }
 
-function submissionToImage(sub: GallerySubmission, index: number, override?: PinCrop): GalleryImage {
-  const crop = override ?? savedCrop(sub);
+function submissionToImage(sub: GallerySubmission, index: number, override?: PinCrop | null): GalleryImage {
+  const crop = override === undefined ? savedCrop(sub) : override;
   return {
     // Bucket derived from status via lib/gallery.ts — submissions reaching this
     // page are approved, so this resolves to the public bucket.
@@ -73,10 +75,12 @@ const fadeUp: Variants = {
 };
 
 export default function GalleryClient({ events, submissions }: GalleryClientProps) {
+  const canCrop = useCanCrop();
   const [activeEventId, setActiveEventId] = useState<string>('all');
   const [activeTab, setActiveTab] = useState<GalleryTab>('photos');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [fishPins, setFishPins] = useState<GalleryImage[]>([]);
   const [fishLoading, setFishLoading] = useState(false);
   // Guard on "has the fetch completed" rather than fishPins.length: a length
@@ -85,7 +89,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
   const [fishLoaded, setFishLoaded] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [cropImage, setCropImage] = useState<GalleryImage | null>(null);
-  const [cropOverrides, setCropOverrides] = useState<Record<string, PinCrop>>({});
+  const [cropOverrides, setCropOverrides] = useState<Record<string, PinCrop | null>>({});
   const observerRef = useRef<IntersectionObserver | null>(null);
 
   // Auth check
@@ -95,9 +99,16 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
     supabase.auth.getUser().then(async ({ data }) => {
       if (!mounted) return;
       setUser(data.user);
-      if (!data.user) return;
+      if (!data.user) {
+        setAuthReady(true);
+        return;
+      }
       const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
-      if (mounted) setIsAdmin(profile?.role === 'admin');
+      if (!mounted) return;
+      setIsAdmin(profile?.role === 'admin');
+      setAuthReady(true);
+    }).finally(() => {
+      if (mounted) setAuthReady(true);
     });
     return () => { mounted = false; };
   }, []);
@@ -108,11 +119,18 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
   // function) sets archived_at after ~90 days to keep the map seasonal. The
   // gallery is a highlight reel, so archived pins STAY visible here — do not
   // re-add an archived_at filter: it silently drained this tab to empty once
-  // every pin aged out (found 2026-07-28). RLS note: anon can only read pins
-  // with photo_url set (public_read_pins_with_photos), which this query matches.
+  // every pin aged out (found 2026-07-28). Pins are readable by approved members.
+  // Signed-out visitors get none. Do not query pins until we know they are
+  // signed in, or the anon request 401s in the console. The public event
+  // gallery is unchanged.
   useEffect(() => {
     if (activeEventId !== FISH_PICS_TAB) return;
-    if (fishLoaded || fishLoading) return;
+    if (!authReady || fishLoaded || fishLoading) return;
+    if (!user) {
+      setFishPins([]);
+      setFishLoaded(true);
+      return;
+    }
 
     setFishLoading(true);
     const supabase = createClient();
@@ -125,13 +143,14 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
         .order('created_at', { ascending: false })
         .limit(100),
       'id, photo_url, caption, species, location_name, user_id',
-    ).then(({ data, error }) => {
+    ).then(async ({ data, error }) => {
         if (error) {
           // Swallowing this rendered an empty tab indistinguishable from "no
           // catches yet" — keep the grid empty but leave evidence.
           console.error('[FishPics] pins query failed:', error.message);
         }
-        const imgs: GalleryImage[] = ((data ?? []) as unknown as Array<{
+        const rows = await withSignedPinPhotos(supabase, (data ?? []) as unknown as Array<{ photo_url: string | null } & Record<string, unknown>>);
+        const imgs: GalleryImage[] = (rows as unknown as Array<{
           id: string;
           photo_url: string | null;
           caption: string | null;
@@ -141,7 +160,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
           photo_crop_x?: number | null;
           photo_crop_y?: number | null;
           photo_crop_zoom?: number | null;
-        }>).map((pin, i) => ({
+        }>).filter((pin) => Boolean(pin.photo_url)).map((pin, i) => ({
           src: pin.photo_url!,
           alt: pin.species
             ? `${pin.species} caught ${pin.location_name ? 'at ' + pin.location_name : 'on the bayou'}`
@@ -167,7 +186,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
         setFishLoaded(true);
         setFishLoading(false);
       });
-  }, [activeEventId, fishLoaded, fishLoading]);
+  }, [activeEventId, fishLoaded, fishLoading, authReady, user]);
 
   // Derive the displayed images from active tab + active event
   const displayImages = useMemo<GalleryImage[]>(() => {
@@ -362,6 +381,10 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
                 <p className="font-serif text-sm text-text-mid dark:text-cream/60 py-8 text-center">
                   Loading fish pics…
                 </p>
+              ) : activeEventId === FISH_PICS_TAB && authReady && !user ? (
+                <p className="font-serif text-sm text-text-mid dark:text-cream/60 py-8 text-center">
+                  Sign in as a member to see Fish Pics.
+                </p>
               ) : displayImages.length === 0 ? (
                 <p className="font-serif text-sm text-text-mid dark:text-cream/60 py-8 text-center">
                   No photos yet for this event.
@@ -370,7 +393,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
                 <GalleryGrid
                   images={displayImages}
                   onImageClick={setLightboxIndex}
-                  onAdjustCrop={isAdmin ? setCropImage : undefined}
+                  onAdjustCrop={canCrop ? setCropImage : undefined}
                 />
               )}
             </motion.div>
@@ -421,9 +444,9 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
         onClose={() => setLightboxIndex(null)}
         onPrev={handlePrev}
         onNext={handleNext}
-        onAdjustCrop={isAdmin ? setCropImage : undefined}
+        onAdjustCrop={canCrop ? setCropImage : undefined}
       />
-      {cropImage?.id && (
+      {canCrop && cropImage?.id && (
         <PinCropEditor
           pin={{
             id: cropImage.id,
@@ -452,11 +475,11 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
   );
 }
 
-async function savePinCrop(pinId: string, crop: PinCrop): Promise<{ ok: true } | { ok: false; error: string }> {
+async function savePinCrop(pinId: string, crop: PinCrop | null): Promise<{ ok: true } | { ok: false; error: string }> {
   const response = await fetch('/api/pin-crop', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pinId, crop }),
+    body: JSON.stringify(crop ? { pinId, crop } : { pinId, reset: true }),
   });
   const result = await response.json().catch(() => null);
   if (!result || typeof result !== 'object' || !('ok' in result)) {

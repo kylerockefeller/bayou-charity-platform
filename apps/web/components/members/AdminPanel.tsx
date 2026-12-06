@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { createClient } from '@bayou/supabase';
 import type { Database } from '@bayou/supabase/types';
 import { PhotoShare } from '@/components/share/PhotoShare';
+import { withSignedPinPhotos } from '@/lib/pin-photo';
 
 type Profile = Database['public']['Tables']['profiles']['Row'];
 
@@ -104,11 +105,11 @@ export function AdminPanel({ adminId }: AdminPanelProps) {
     setFlaggedLoading(true);
     const { data } = await supabase
       .from('pins')
-      .select('id, user_id, caption, photo_url, species, location_name, created_at, profiles(display_name)')
+      .select('id, user_id, caption, photo_url, species, location_name, created_at, profiles!pins_user_id_fkey(display_name)')
       .eq('flagged', true)
       .is('archived_at', null)
       .order('created_at', { ascending: false });
-    if (data) setFlagged(data as FlaggedPin[]);
+    if (data) setFlagged(await withSignedPinPhotos(supabase, data as FlaggedPin[]));
     setFlaggedLoading(false);
   }, []);
 

@@ -5,12 +5,12 @@ import { createClient } from '@bayou/supabase';
 import Image from 'next/image';
 import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
 import { MemberLoadError } from '@/lib/member-session';
-import { isMissingCropColumn, normalizePinCrop } from '@/lib/pin-crop';
-import { optimizedImageSrc } from '@/lib/images';
+import { hasSavedCrop, isMissingCropColumn, normalizePinCrop } from '@/lib/pin-crop';
 import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEditor';
-import { removeUploadedPinPhoto, uploadPinPhoto } from '@/lib/pin-photo';
+import { removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { backfillArchived } from '@/lib/backfill';
 import { PhotoShare } from '@/components/share/PhotoShare';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 const WeatherWidget = React.lazy(() => import('./community/WeatherWidget'));
 
@@ -41,6 +41,7 @@ type Reaction = {
 type ReactionCounts = Record<string, { likes: number; same_spot: number; liked: boolean; spotted: boolean }>;
 
 export default function SocialFeed({ userId, role }: { userId: string; role: string }) {
+  const canCrop = useCanCrop();
   const supabase = useMemo(() => createClient(), []);
   const [pins, setPins] = useState<Pin[]>([]);
   const [reactions, setReactions] = useState<ReactionCounts>({});
@@ -61,7 +62,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     setLoading(true);
     // No `.is('archived_at', null)` here — the never-empty rule (lib/backfill.ts)
     // needs archived rows so a quiet season still renders a feed.
-    const baseColumns = 'id, user_id, photo_url, lat, lng, location_name, caption, species, created_at, catch_date, archived_at, profiles(display_name, avatar_url)';
+    const baseColumns = 'id, user_id, photo_url, lat, lng, location_name, caption, species, created_at, catch_date, archived_at, profiles!pins_user_id_fkey(display_name, avatar_url)';
     const withCrop = await supabase
       .from('pins')
       .select(`${baseColumns}, photo_crop_x, photo_crop_y, photo_crop_zoom`)
@@ -85,7 +86,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     }
     setLoadError(null);
 
-    const pinList = backfillArchived((pinsData ?? []) as Pin[]);
+    const pinList = await withSignedPinPhotos(supabase, backfillArchived((pinsData ?? []) as Pin[]));
     setPins(pinList);
 
     if (pinList.length > 0) {
@@ -148,7 +149,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     }
     setPosting(true);
 
-    let uploaded: { path: string; publicUrl: string } | null = null;
+    let uploaded: { path: string } | null = null;
     if (preparedPhoto) {
       const result = await uploadPinPhoto(supabase, userId, preparedPhoto.file);
       if ('error' in result) {
@@ -164,7 +165,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
       caption: caption.trim(),
       species: species.trim() || null,
       location_name: locationName.trim() || null,
-      photo_url: uploaded?.publicUrl ?? null,
+      photo_url: uploaded?.path ?? null,
       lat: 0,
       lng: 0,
       flagged: false,
@@ -192,7 +193,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     // Top Anglers — count pins per user
     const { data: lb } = await supabase
       .from('pins')
-      .select('user_id, profiles(display_name)')
+      .select('user_id, profiles!pins_user_id_fkey(display_name)')
       .eq('flagged', false)
       .is('archived_at', null);
 
@@ -210,7 +211,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     // leaderboard above stays active-only: it's an aggregate, not a content list).
     const { data: recent } = await supabase
       .from('pins')
-      .select('profiles(display_name), species, created_at, archived_at')
+      .select('profiles!pins_user_id_fkey(display_name), species, created_at, archived_at')
       .eq('flagged', false)
       .order('created_at', { ascending: false })
       .limit(5);
@@ -315,9 +316,9 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
                 onClick={() => setExpandedPhoto(pin)}
               >
                 <CroppedPinPhoto
-                  src={optimizedImageSrc(pin.photo_url, 1200)}
+                  src={pin.photo_url}
                   alt={pin.caption ?? 'catch photo'}
-                  crop={normalizePinCrop(pin)}
+                  crop={hasSavedCrop(pin) ? normalizePinCrop(pin) : null}
                 />
               </div>
             )}
@@ -495,12 +496,12 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
           onClick={e => e.stopPropagation()}
         >
           <CroppedPinPhoto
-            src={optimizedImageSrc(expandedPhoto.photo_url, 1200)}
+            src={expandedPhoto.photo_url}
             alt="Expanded catch photo"
-            crop={normalizePinCrop(expandedPhoto)}
+            crop={hasSavedCrop(expandedPhoto) ? normalizePinCrop(expandedPhoto) : null}
           />
         </div>
-        {role === 'admin' && (
+        {canCrop && (
           <button
             type="button"
             className="absolute bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-cream text-green-deep font-serif text-sm"
@@ -526,7 +527,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
         </button>
       </div>
     )}
-    {cropPin?.photo_url && (
+    {canCrop && cropPin?.photo_url && (
       <PinCropEditor
         pin={{
           id: cropPin.id,
@@ -538,12 +539,9 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
         }}
         onClose={() => setCropPin(null)}
         onSaved={(crop) => {
-          setPins((current) => current.map((item) => item.id === cropPin.id
-            ? { ...item, photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom }
-            : item));
-          setExpandedPhoto((current) => current && current.id === cropPin.id
-            ? { ...current, photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom }
-            : current);
+          const fields = { photo_crop_x: crop?.x ?? null, photo_crop_y: crop?.y ?? null, photo_crop_zoom: crop?.zoom ?? null };
+          setPins((current) => current.map((item) => item.id === cropPin.id ? { ...item, ...fields } : item));
+          setExpandedPhoto((current) => current && current.id === cropPin.id ? { ...current, ...fields } : current);
           setCropPin(null);
         }}
       />

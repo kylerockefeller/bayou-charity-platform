@@ -47,6 +47,63 @@ export function pinImageBox(crop: PinCrop, frame: PinSize, image: PinSize): {
   };
 }
 
+export function hasSavedCrop(row: {
+  photo_crop_x?: number | null;
+  photo_crop_y?: number | null;
+  photo_crop_zoom?: number | null;
+} | null | undefined): boolean {
+  return typeof row?.photo_crop_x === 'number'
+    || typeof row?.photo_crop_y === 'number'
+    || typeof row?.photo_crop_zoom === 'number';
+}
+
+/**
+ * Default framing when nobody has saved a crop.
+ * The whole photo is fitted inside the frame (contain). Nothing is clipped.
+ * Leftover space is a letterbox. A saved crop is the only way to trim.
+ */
+export function autoFitCrop(frame: PinSize, image: PinSize): PinCrop {
+  return sanitizeCrop({ x: 50, y: 50, zoom: containZoomFor(frame, image) });
+}
+
+export function displayCrop(
+  saved: {
+    photo_crop_x?: number | null;
+    photo_crop_y?: number | null;
+    photo_crop_zoom?: number | null;
+  } | null | undefined,
+  frame: PinSize,
+  image: PinSize,
+): PinCrop {
+  if (hasSavedCrop(saved)) return normalizePinCrop(saved);
+  return autoFitCrop(frame, image);
+}
+
+export function jpegSize(bytes: Uint8Array): PinSize | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 9 < bytes.length) {
+    if (bytes[offset] !== 0xff) return null;
+    const marker = bytes[offset + 1];
+    if (marker === 0xd8) {
+      offset += 2;
+      continue;
+    }
+    if (marker === 0xd9 || marker === 0xda) return null;
+    const size = (bytes[offset + 2] << 8) | bytes[offset + 3];
+    if (size < 2) return null;
+    const isStartOfFrame = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+    if (isStartOfFrame) {
+      const height = (bytes[offset + 5] << 8) | bytes[offset + 6];
+      const width = (bytes[offset + 7] << 8) | bytes[offset + 8];
+      if (width > 0 && height > 0) return { width, height };
+      return null;
+    }
+    offset += 2 + size;
+  }
+  return null;
+}
+
 export function normalizePinCrop(row: {
   photo_crop_x?: number | null;
   photo_crop_y?: number | null;
@@ -92,14 +149,41 @@ export function placePinImage(img: HTMLImageElement, frame: HTMLElement, crop: P
   img.style.height = `${box.height}px`;
   img.style.left = `${box.left}px`;
   img.style.top = `${box.top}px`;
+  const frameEl = img.parentElement;
+  if (!frameEl) return;
+  let fill = frameEl.querySelector('img[data-pin-fill]');
+  if (crop.zoom < 0.98) {
+    if (!fill) {
+      const created = document.createElement('img');
+      created.dataset.pinFill = '1';
+      created.alt = '';
+      created.setAttribute('aria-hidden', 'true');
+      frameEl.insertBefore(created, img);
+      fill = created;
+    }
+    const backdrop = fill as HTMLImageElement;
+    backdrop.src = img.src;
+    backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(18px);transform:scale(1.12);';
+  } else if (fill) {
+    fill.remove();
+  }
 }
 
 export function isMissingCropColumn(error: { message?: string; code?: string } | null): boolean {
   if (!error) return false;
-  const message = (error.message ?? '').toLowerCase();
-  return error.code === '42703'
-    || error.code === 'PGRST204'
-    || message.includes('photo_crop');
+  return error.code === '42703' || error.code === 'PGRST204';
+}
+
+export function cropConstraintMessage(error: { message?: string; code?: string } | null): string | null {
+  if (error?.code !== '23514') return null;
+  return 'Zoom must be greater than 0 and no more than 4.';
+}
+
+/** Null means the caller may save a crop. */
+export function cropCallerStatus(signedIn: boolean, role: string | null): 401 | 403 | null {
+  if (!signedIn) return 401;
+  if (role !== 'admin') return 403;
+  return null;
 }
 
 function clamp(value: number | null | undefined, min: number, max: number, fallback: number): number {

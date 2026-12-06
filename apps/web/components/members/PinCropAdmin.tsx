@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@bayou/supabase';
 import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEditor';
-import { isMissingCropColumn, normalizePinCrop, PIN_PHOTO_ASPECT, type PinCrop } from '@/lib/pin-crop';
+import { hasSavedCrop, isMissingCropColumn, normalizePinCrop, PIN_PHOTO_ASPECT, type PinCrop } from '@/lib/pin-crop';
+import { withSignedPinPhotos } from '@/lib/pin-photo';
 import { MemberLoadError } from '@/lib/member-session';
 import { PhotoShare } from '@/components/share/PhotoShare';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 type CropRow = {
   id: string;
@@ -19,6 +21,7 @@ type CropRow = {
 };
 
 export function PinCropAdmin() {
+  const canCrop = useCanCrop();
   const supabase = useMemo(() => createClient(), []);
   const [rows, setRows] = useState<CropRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +32,7 @@ export function PinCropAdmin() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const base = 'id, photo_url, caption, species, profiles(display_name)';
+    const base = 'id, photo_url, caption, species, profiles!pins_user_id_fkey(display_name)';
     const withCrop = await supabase
       .from('pins')
       .select(`${base}, photo_crop_x, photo_crop_y, photo_crop_zoom`)
@@ -51,15 +54,15 @@ export function PinCropAdmin() {
       setLoading(false);
       return;
     }
-    setRows((result.data ?? []) as CropRow[]);
+    setRows(await withSignedPinPhotos(supabase, (result.data ?? []) as CropRow[]));
     setLoading(false);
   }, [supabase]);
 
   useEffect(() => { void load(); }, [load, attempt]);
 
-  function applySaved(id: string, crop: PinCrop) {
+  function applySaved(id: string, crop: PinCrop | null) {
     setRows((current) => current.map((row) => row.id === id
-      ? { ...row, photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom }
+      ? { ...row, photo_crop_x: crop?.x ?? null, photo_crop_y: crop?.y ?? null, photo_crop_zoom: crop?.zoom ?? null }
       : row));
     setCropPin(null);
   }
@@ -83,23 +86,25 @@ export function PinCropAdmin() {
             <li key={row.id} className="space-y-2">
               <div className="relative overflow-hidden rounded-xl border border-gold/20" style={{ aspectRatio: PIN_PHOTO_ASPECT }}>
                 {row.photo_url && (
-                  <CroppedPinPhoto src={row.photo_url} alt={row.caption ?? 'Pin photo'} crop={normalizePinCrop(row)} />
+                  <CroppedPinPhoto src={row.photo_url} alt={row.caption ?? 'Pin photo'} crop={hasSavedCrop(row) ? normalizePinCrop(row) : null} />
                 )}
               </div>
               <div className="flex items-center justify-between gap-2">
                 <p className="font-serif text-xs text-text-mid dark:text-cream/70 truncate">
                   {displayName(row)}{row.species ? ` · ${row.species}` : ''}
                 </p>
-                <button type="button" onClick={() => setCropPin(row)} className="shrink-0 font-serif text-sm text-amber">
-                  Adjust crop
-                </button>
+                {canCrop && (
+                  <button type="button" onClick={() => setCropPin(row)} className="shrink-0 font-serif text-sm text-amber">
+                    Adjust crop
+                  </button>
+                )}
                 <PhotoShare kind="pin" id={row.id} />
               </div>
             </li>
           ))}
         </ul>
       )}
-      {cropPin?.photo_url && (
+      {canCrop && cropPin?.photo_url && (
         <PinCropEditor
           pin={{
             id: cropPin.id,

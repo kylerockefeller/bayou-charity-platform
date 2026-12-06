@@ -76,14 +76,30 @@ function storageUrl(env: SupabaseEnv, bucket: string, storagePath: string): stri
   return `${env.url}/storage/v1/object/${bucket}/${encoded}`;
 }
 
+function pinStoragePath(photoUrl: string): string | null {
+  if (!photoUrl.startsWith('http://') && !photoUrl.startsWith('https://')) {
+    if (!photoUrl || photoUrl.includes('..') || photoUrl.startsWith('/')) return null;
+    return photoUrl;
+  }
+  try {
+    const url = new URL(photoUrl);
+    const marker = '/pin-photos/';
+    const idx = url.pathname.indexOf(marker);
+    if (idx === -1) return null;
+    return decodeURIComponent(url.pathname.slice(idx + marker.length).split('?')[0]);
+  } catch {
+    return null;
+  }
+}
+
 async function pinRow(env: SupabaseEnv, id: string): Promise<Record<string, unknown> | null> {
   const withCrop = await rest(
     env,
-    `pins?id=eq.${id}&select=species,photo_url,photo_crop_x,photo_crop_y,photo_crop_zoom,profiles(display_name)`,
+    `pins?id=eq.${id}&select=species,photo_url,photo_crop_x,photo_crop_y,photo_crop_zoom,profiles!pins_user_id_fkey(display_name)`,
   );
   const cropped = firstRow(withCrop);
   if (cropped) return cropped;
-  const plain = await rest(env, `pins?id=eq.${id}&select=species,photo_url,profiles(display_name)`);
+  const plain = await rest(env, `pins?id=eq.${id}&select=species,photo_url,profiles!pins_user_id_fkey(display_name)`);
   return firstRow(plain);
 }
 
@@ -116,21 +132,21 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
   if (kind === 'pin') {
     const row = await pinRow(supabase, id);
     const photoUrl = row && typeof row.photo_url === 'string' ? row.photo_url : '';
-    if (!row || !photoUrl.startsWith('https://')) return null;
+    const storagePath = pinStoragePath(photoUrl);
+    if (!row || !storagePath) return null;
     return {
       title: ogTitle(displayName(row)),
       species: publicSpecies(typeof row.species === 'string' ? row.species : null),
       crop: cropFrom(row),
-      fetchBytes: () => download(supabase, photoUrl),
+      fetchBytes: () => download(supabase, storageUrl(supabase, 'pin-photos', storagePath)),
     };
   }
 
   if (kind === 'gallery') {
     const row = await galleryRow(supabase, id);
     const storagePath = row && typeof row.storage_path === 'string' ? row.storage_path : '';
-    if (!row || !storagePath || storagePath.includes('..')) return null;
-    const bucket = row.status === 'approved' ? 'gallery-public' : 'gallery-pending';
-    const target = storageUrl(supabase, bucket, storagePath);
+    if (!row || row.status !== 'approved' || !storagePath || storagePath.includes('..')) return null;
+    const target = storageUrl(supabase, 'gallery-public', storagePath);
     return {
       title: ogTitle(displayName(row)),
       species: null,

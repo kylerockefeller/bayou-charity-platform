@@ -18,6 +18,7 @@ import {
 import { saveGalleryCrop } from '@/lib/save-gallery-crop';
 import { PhotoShare } from '@/components/share/PhotoShare';
 import type { PinCrop } from '@/lib/pin-crop';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 type GallerySubmission = Database['public']['Tables']['gallery_submissions']['Row'] & {
   profiles: { display_name: string | null; avatar_url: string | null } | null;
@@ -30,6 +31,7 @@ interface MemberGalleryProps {
 }
 
 export function MemberGallery({ userId, role }: MemberGalleryProps) {
+  const canCrop = useCanCrop();
   const [submissions, setSubmissions] = useState<GallerySubmission[]>([]);
   const [events, setEvents] = useState<GalleryEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
@@ -227,7 +229,7 @@ export function MemberGallery({ userId, role }: MemberGalleryProps) {
                     <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-serif ${statusColor[sub.status ?? 'pending'] ?? ''}`}>
                       {(sub.status ?? 'pending').charAt(0).toUpperCase() + (sub.status ?? 'pending').slice(1)}
                     </span>
-                    {role === 'admin' && (
+                    {canCrop && (
                       <button type="button" onClick={() => { void openCrop(sub); }} className="block font-serif text-sm text-amber">
                         Adjust crop
                       </button>
@@ -247,10 +249,10 @@ export function MemberGallery({ userId, role }: MemberGalleryProps) {
           supabase={supabase}
           adminId={userId}
           onUpdate={loadData}
-          onAdjust={(submission) => { void openCrop(submission); }}
+          onAdjust={canCrop ? (submission) => { void openCrop(submission); } : undefined}
         />
       )}
-      {cropTarget && (
+      {canCrop && cropTarget && (
         <PinCropEditor
           pin={{
             id: cropTarget.submission.id,
@@ -265,7 +267,7 @@ export function MemberGallery({ userId, role }: MemberGalleryProps) {
           onClose={() => setCropTarget(null)}
           onSaved={(crop) => {
             setSubmissions((current) => current.map((item) => item.id === cropTarget.submission.id
-              ? { ...item, photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom }
+              ? { ...item, photo_crop_x: crop?.x ?? null, photo_crop_y: crop?.y ?? null, photo_crop_zoom: crop?.zoom ?? null }
               : item));
             setCropTarget(null);
           }}
@@ -309,7 +311,7 @@ function AdminGalleryPanel({
   supabase: ReturnType<typeof createClient>;
   adminId: string;
   onUpdate: () => void;
-  onAdjust: (submission: GallerySubmission) => void;
+  onAdjust?: (submission: GallerySubmission) => void;
 }) {
   const [pending, setPending] = useState<GallerySubmission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -394,13 +396,15 @@ function AdminGalleryPanel({
               >
                 Reject
               </button>
-              <button
-                type="button"
-                onClick={() => onAdjust(sub)}
-                className="px-3 py-1 font-serif text-xs text-amber"
-              >
-                Adjust crop
-              </button>
+              {onAdjust && (
+                <button
+                  type="button"
+                  onClick={() => onAdjust(sub)}
+                  className="px-3 py-1 font-serif text-xs text-amber"
+                >
+                  Adjust crop
+                </button>
+              )}
               <PhotoShare kind="gallery" id={sub.id} />
             </div>
           </div>

@@ -68,9 +68,9 @@ export default function Lightbox({ images, currentIndex, onClose, onPrev, onNext
             className="relative max-w-5xl max-h-[85vh] mx-4"
             onClick={(e) => e.stopPropagation()}
           >
-            {image.crop && image.frame ? (
+            {image.frame ? (
               <div className="relative w-[min(92vw,56rem)] overflow-hidden rounded-lg shadow-2xl bg-green-deep/40" style={{ aspectRatio: image.frame }}>
-                <CroppedPinPhoto src={image.src} alt={image.alt} crop={image.crop} />
+                <CroppedPinPhoto src={image.src} alt={image.alt} crop={image.crop ?? null} />
               </div>
             ) : (
               <Image
