@@ -19,7 +19,7 @@ Disallow: /
 `
 
 export function GET(request: Request) {
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
+  const host = request.headers.get('host')
   const body = isStagingHostname(host) ? STAGING_ROBOTS : PUBLIC_ROBOTS
   return new Response(body, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },

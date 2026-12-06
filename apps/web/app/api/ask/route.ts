@@ -19,7 +19,7 @@ export const runtime = 'nodejs';
 type Turn = { role: 'user' | 'assistant'; content: string };
 
 function hostOf(request: Request): string | null {
-  return request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  return request.headers.get('host');
 }
 
 function clientIp(request: Request): string {

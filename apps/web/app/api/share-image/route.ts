@@ -1,4 +1,5 @@
 import { displayCrop, jpegSize } from '@/lib/pin-crop';
+import { shareCacheUrl } from '@/lib/share/cache-key';
 import { lightShareJpeg, shareFrame } from '@/lib/share/light';
 import { loadShareRecord, type ShareKind } from '@/lib/share/load';
 
@@ -16,12 +17,7 @@ export async function GET(request: Request) {
   }
 
   const download = url.searchParams.get('download') === '1';
-  const cacheUrl = new URL(url.origin + url.pathname);
-  cacheUrl.searchParams.set('kind', kind);
-  cacheUrl.searchParams.set('id', id);
-  cacheUrl.searchParams.set('variant', variant);
-  if (download) cacheUrl.searchParams.set('download', '1');
-  const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
+  const cacheKey = new Request(shareCacheUrl(url.toString()), { method: 'GET' });
   const cache = (caches as { default?: Cache }).default;
   const cached = cache ? await cache.match(cacheKey).catch(() => undefined) : undefined;
   if (cached) {

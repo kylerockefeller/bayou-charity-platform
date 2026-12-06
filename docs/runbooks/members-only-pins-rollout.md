@@ -20,24 +20,35 @@ Do not point these steps at the other project.
 
 Take a backup and store it off the platform. Not in this repo, not on the worker, not in the Supabase project you are about to change.
 
-1. Export every pin pointer:
+1. In the Supabase SQL editor, not psql, export the pin pointers (download the grid as CSV):
 
 ```sql
-copy (
-  select id, user_id, photo_url
-  from public.pins
-  order by id
-) to stdout with csv header;
+select id, user_id, photo_url
+from public.pins
+order by id;
 ```
 
-2. Download every object in the `pin-photos` bucket with the service role. Keep the storage path next to each file. A public URL is not a backup once the bucket is private.
+2. Download every object in the `pin-photos` bucket, including objects no pin references. The production review found 8 unreferenced objects out of 18. The sweep would delete them. List those paths and get Kyle's approval before relocate:
+
+```sql
+select o.name
+from storage.objects o
+where o.bucket_id = 'pin-photos'
+  and not exists (
+    select 1
+    from public.pins p
+    where p.photo_url = o.name
+       or p.photo_url like '%/' || o.name
+  )
+order by o.name;
+```
 
 3. Confirm the production worker already has `SUPABASE_SERVICE_ROLE_KEY` and the `IMAGES` binding. Share images resize through Images and read private objects with the service role. Relocate also uses the service role. If either is missing, stop.
 
 ## Order
 
-1. Deploy this web release to the production worker before the bucket is private. Signed pin URLs and the share route work while the bucket is still public. Making the bucket private first breaks the previous worker.
-2. Apply these four files on the production database, back to back, in this order:
+1. Deploy this web release to the production worker before the bucket is private. Signed pin URLs and the share route work while the bucket is still public. Making the bucket private first breaks the previous worker. The members map is broken from that deploy until the next step commits, because the map joins `pins_source_member_id_fkey`, which this SQL creates. Do it in a quiet hour.
+2. Immediately after the deploy, apply these four files in one transaction (`begin;` … `commit;`), in this order:
    - `supabase/migrations/20261205120000_members_only_pin_photos.sql`
    - `supabase/migrations/20261205121000_pin_source_column_grants.sql`
    - `supabase/migrations/20261205122000_restore_member_pin_writes.sql`

@@ -1,3 +1,4 @@
+import { adminPostRejection } from '@/lib/admin-post';
 import { cropCallerStatus, cropConstraintMessage, isMissingCropColumn, sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
 
 export const dynamic = 'force-dynamic';
@@ -8,6 +9,8 @@ const SUBMISSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 // action throws on the staging worker. The original file in Storage is not touched.
 
 export async function POST(request: Request) {
+  const rejected = adminPostRejection(request);
+  if (rejected) return rejected;
   let body: { submissionId?: unknown; crop?: PinCrop; reset?: unknown };
   try {
     body = await request.json();

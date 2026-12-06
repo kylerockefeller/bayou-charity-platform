@@ -1,3 +1,4 @@
+import { adminPostRejection } from '@/lib/admin-post';
 import { cropCallerStatus, cropConstraintMessage, isMissingCropColumn, sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
 
 export const dynamic = 'force-dynamic';
@@ -8,6 +9,8 @@ const PIN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // crop save reads the session from the request and writes with fetch.
 
 export async function POST(request: Request) {
+  const rejected = adminPostRejection(request);
+  if (rejected) return rejected;
   let body: { pinId?: unknown; crop?: PinCrop; reset?: unknown };
   try {
     body = await request.json();

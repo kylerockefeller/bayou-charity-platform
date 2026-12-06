@@ -84,7 +84,9 @@ Apply on production `osiramhnynhwmlfyuqcp` only, and only when Kyle has asked. A
 3. `supabase/migrations/20261205122000_restore_member_pin_writes.sql`
 4. `supabase/migrations/20261205130000_pin_guard_search_path_and_rate.sql`
 5. `supabase/migrations/20261205140000_pin_relocate_lock.sql` before anyone calls relocate
-6. `supabase/migrations/20261205150000_photo_crop_zoom_bounds.sql`
+6. `supabase/migrations/20261205150000_photo_crop_zoom_bounds.sql` — not a production step. The production pin check is already `> 0 and <= 4`.
+7. `supabase/migrations/20261206010000_profiles_role_status_guard.sql` — already on production as of 6 December 2026. Idempotent. Applied on staging so the projects match.
+8. `supabase/migrations/20261206011000_crop_admin_insert_search_path.sql` — crop triggers also run on insert, and the functions set `search_path`. Does not change the zoom check. Apply on production. Do not use the proposed drafts.
 
 `pins_photo_crop_zoom_min` on production pins is ALREADY APPLIED. Kyle set it on 5 December 2026 at about 5:34 PM CT to `photo_crop_zoom IS NULL OR (photo_crop_zoom > 0 AND photo_crop_zoom <= 4)`. Do not treat the pins half as pending work. The same file also replaces `gallery_submissions_photo_crop_zoom_min` with that check. Read the production gallery constraint first. If it is not already that check, applying this file is what tightens it, and the file is idempotent (drop, then add the same name). Confirm the gallery table before anyone saves a gallery zoom below 1 on production. This verification did not read the production database.
 
@@ -100,14 +102,16 @@ Already named in `.github/workflows/web-deploy.yml`. Confirm they exist before t
 
 ## Deploy order
 
-1. Take the backup in the next section. Stop if it is not stored off the platform.
-2. Confirm the secrets and the `IMAGES` binding above. Confirm `select public.pin_source_guard_ready();` is not required yet, because that function arrives in file 4.
+Do this in a quiet hour. The members map is broken from the moment the new worker is live until migration 1 commits. The map query joins `profiles!pins_source_member_id_fkey`, and that relationship does not exist until migration 1. Keep that window to the one transaction below.
+
+1. Take the backup in the next section, including every object in `pin-photos` and Kyle's written approval of the unreferenced paths. Stop if either is missing.
+2. Confirm the secrets and the `IMAGES` binding above. Do not put `XAI_API_KEY` on `bayou-charity-web`. The public guide chat stays on staging. `select public.pin_source_guard_ready();` is not required yet, because that function arrives in file 4.
 3. Deploy the web release to `bayou-charity-web` before the bucket is private. Merging to `main` is that deploy: `.github/workflows/web-deploy.yml` runs on a push to `main` that touches `apps/web/**`. It type-checks, uploads `SUPABASE_SERVICE_ROLE_KEY`, then `npm run deploy --workspace=apps/web`. Signed URLs and the new share route work while `pin-photos` is still public. Making the bucket private first breaks the worker that is live today.
-4. Apply SQL files 1 through 4 back to back. File 1 drops the public pin policy and sets the bucket private. File 2 alone blocks member pin inserts until file 3 runs.
+4. Immediately after that deploy, in the Supabase SQL editor, run files 1 through 4 as one transaction. File 2 alone blocks member pin inserts until file 3 runs, which is why they cannot be separate steps. Paste the four files in order inside `begin;` … `commit;`. If anything errors, `rollback` and the map stays on the old policies until you try again.
 5. Apply file 5. Then `select public.pin_source_guard_ready();` must be true. As a non-admin member, an insert or update that sets `source_member_id` must store null. Anon must not be able to execute `is_approved_member()`.
-6. Read the production gallery zoom check. Apply file 6 if gallery is not already `> 0 and <= 4`. The pins check is already applied.
-7. If `pins_crop_admin_only` or `gallery_crop_admin_only` is missing on production, add those functions and triggers from the proposed drafts and skip every `ALTER TABLE` in those drafts. The drafts’ zoom checks are the old ones.
-8. One approved admin, one browser tab, on `https://bayoucharity.org`:
+6. Not a production step. `20261205150000_photo_crop_zoom_bounds.sql` is already satisfied on production: the pin check is `photo_crop_zoom IS NULL OR (photo_crop_zoom > 0 AND photo_crop_zoom <= 4)`, applied by Kyle on 5 December 2026 at about 5:34 PM CT. Do not run that file on production.
+7. Not the old hand-copied trigger step. Do not run `supabase/proposed/NOT_APPLIED_pin_photo_crop.sql` or the gallery twin. Those drafts set the zoom check back to the old limit. Apply `20261206011000_crop_admin_insert_search_path.sql` instead. It does not change the zoom check. `20261206010000_profiles_role_status_guard.sql` is already on production (applied by hand on 6 December 2026). Re-running it is safe and not required.
+8. One approved admin, one browser tab, on `https://bayoucharity.org`, only after Kyle has approved the orphan list:
 
 ```javascript
 fetch('/api/admin/relocate-pin-photos', {
@@ -126,17 +130,34 @@ A second tab while that call is running gets 409. A later call is a no-op for pa
 
 Store this off the platform. Not in the repo, not on the worker, not in the Supabase project you are about to change.
 
-1. Export every pin pointer from production:
+Sue's review counted 18 objects in the production `pin-photos` bucket. Eight of them are not referenced by a pin. The relocate sweep deletes unreferenced objects older than one hour, so those eight would be deleted. Kyle reviews and approves that list of eight paths before anyone runs relocate.
+
+1. In the Supabase SQL editor (this is not a psql `copy` command), export the pin pointers and download the result as CSV from the editor:
 
 ```sql
-copy (
-  select id, user_id, photo_url
-  from public.pins
-  order by id
-) to stdout with csv header;
+select id, user_id, photo_url
+from public.pins
+order by id;
 ```
 
-2. Download every object in the production `pin-photos` bucket with the production service role. Keep the storage path next to each file. A public URL is not a backup once the bucket is private.
+2. Download every object in the production `pin-photos` bucket with the production service role. Every object, including ones no pin points at. Keep the storage path next to each file. A public URL is not a backup once the bucket is private. The Storage page in the dashboard can list the bucket; page through it until the count matches the bucket, not the pin table.
+
+3. In the SQL editor, list the unreferenced paths and send that result to Kyle. Do not run relocate until he approves these paths:
+
+```sql
+select o.name
+from storage.objects o
+where o.bucket_id = 'pin-photos'
+  and not exists (
+    select 1
+    from public.pins p
+    where p.photo_url = o.name
+       or p.photo_url like '%/' || o.name
+  )
+order by o.name;
+```
+
+That query is the eight paths. The number was 8 of 18 at review time. If the count has changed, stop and show Kyle the new list.
 
 ## After, on production
 
@@ -160,6 +181,7 @@ Leave `source_submission_id`, `source_member_id`, `protect_pin_source_columns()`
 - The public `avatars` bucket.
 - Anonymous read of approved profile fields.
 - Pending members can still submit gallery photos. The share route and the pin-from-gallery route both refuse a pending row. The gallery insert policy does not require `status = approved`.
-- `/api/ask` and the middleware still treat `x-forwarded-host` and any `*.workers.dev` host as staging.
+- Host checks use the `Host` header only. They do not read `x-forwarded-host`. A host ending in `.workers.dev` is still treated as staging.
+- `XAI_API_KEY` stays off the production worker.
 - Cloudflare Web Analytics stays in the report-only policy, and `/volunteer` is still not excluded from the beacon.
 - HSTS was not added. The CSP is report-only.
