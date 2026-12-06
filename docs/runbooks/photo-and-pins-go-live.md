@@ -101,15 +101,16 @@ Already named in `.github/workflows/web-deploy.yml`. Confirm they exist before t
 - GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - `IMAGES` binding. It is declared for the production worker at `apps/web/wrangler.jsonc` lines 18–20 and is deployed with the worker. Share resizing uses it. If the binding is missing, the share route still strips APP1 and returns the original bytes, but it does not pad or cover.
 - `SENTRY_AUTH_TOKEN` is optional for the build. An empty token skips source-map upload. It is not required for the pin fix.
+- On 5 December 2026 the production worker secret names were checked through the Cloudflare API. `XAI_API_KEY` is absent. Do not add it.
 
 ## Deploy order
 
 Do this in a quiet hour. The members map is broken from the moment the new worker is live until migration 1 commits. The map query joins `profiles!pins_source_member_id_fkey`, and that relationship does not exist until migration 1. Keep that window to the one transaction below.
 
-1. Take the backup in the next section, including every object in `pin-photos` and Kyle's written approval of the unreferenced paths. Stop if either is missing.
+1. Take the full `pin-photos` bucket backup in the next section before anything else. Stop if that backup is missing. Kyle's approval of the orphan list is not required for the deploy or for the photo move. It gates only the later `{"sweep": true}` call.
 2. Confirm the secrets and the `IMAGES` binding above. Do not put `XAI_API_KEY` on `bayou-charity-web`. The public guide chat stays on staging. `select public.pin_source_guard_ready();` is not required yet, because that function arrives in file 4.
 3. Deploy the web release to `bayou-charity-web` before the bucket is private. Merging to `main` is that deploy: `.github/workflows/web-deploy.yml` runs on a push to `main` that touches `apps/web/**`. It type-checks, uploads `SUPABASE_SERVICE_ROLE_KEY`, then `npm run deploy --workspace=apps/web`. Signed URLs and the new share route work while `pin-photos` is still public. Making the bucket private first breaks the worker that is live today.
-4. Immediately after that deploy, in the Supabase SQL editor, run one transaction: files 1, 2, 3, 4, then 5, then 7, 8, and 9 (`20261206010000`, `20261206011000`, `20261206012000`). File 2 alone blocks member pin inserts until file 3 runs, which is why they cannot be separate steps. File 6 stays out of this transaction. Paste them in that order inside `begin;` … `commit;`. If anything errors, `rollback`. A rollback leaves the map broken: the new worker is live and the source-member relationship is still missing. Redeploy the previous worker before trying the transaction again. That redeploy is safe only before relocate has moved or deleted objects.
+4. Immediately after that deploy, in the Supabase SQL editor, run one transaction: files 1, 2, 3, 4, then 5, then 7, 8, 9, and 10 (`20261206010000`, `20261206011000`, `20261206012000`, `20261206013000`). File 2 alone blocks member pin inserts until file 3 runs, which is why they cannot be separate steps. File 6 stays out of this transaction. Paste them in that order inside `begin;` … `commit;`. If anything errors, `rollback`. A rollback leaves the map broken: the new worker is live and the source-member relationship is still missing. Redeploy the previous worker before trying the transaction again. That redeploy is safe only before relocate has moved or deleted objects.
 5. After the commit, `select public.pin_source_guard_ready();` must be true. As a non-admin member, an insert or update that sets `source_member_id` must store null. Anon must not be able to execute `is_approved_member()`. Then confirm the new guards, in the SQL editor:
 
 ```sql
@@ -131,9 +132,15 @@ select tgname, pg_get_triggerdef(oid)
 from pg_trigger
 where not tgisinternal
   and tgname in ('pins_crop_admin_only', 'gallery_crop_admin_only');
+
+select grantee, privilege_type
+from information_schema.role_table_grants
+where table_schema = 'public' and table_name = 'profiles'
+  and grantee in ('anon', 'authenticated')
+  and privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER');
 ```
 
-`status_in_check` and `anon_cannot_write` are true. Both functions show `search_path=public, pg_temp`. Each crop trigger appears once, and the definition says `BEFORE INSERT OR UPDATE`.
+`status_in_check` and `anon_cannot_write` are true. Both functions show `search_path=public, pg_temp`. Each crop trigger appears once, and the definition says `BEFORE INSERT OR UPDATE`. The last query returns no rows: neither anon nor authenticated has `TRUNCATE`, `REFERENCES`, or `TRIGGER` on `public.profiles`.
 6. Not a production step. `20261205150000_photo_crop_zoom_bounds.sql` is already satisfied on production: the pin check is `photo_crop_zoom IS NULL OR (photo_crop_zoom > 0 AND photo_crop_zoom <= 4)`, applied by Kyle on 5 December 2026 at about 5:34 PM CT. Do not run that file on production.
 7. One approved admin, one browser tab, on `https://bayoucharity.org`. This first call does not delete unreferenced objects:
 
@@ -150,13 +157,13 @@ fetch('/api/admin/relocate-pin-photos', {
 
 The response has `swept: false`. A second tab while that call is running gets 409. A later call is a no-op for pins already at `{userId}/r/{uuid}.ext`: `moved` is 0 and those rows are `skipped`. A SHA-256 mismatch deletes the new copy and stops the run with 500. It does not delete the old object for that pin.
 
-Run the sweep only after Kyle's written approval of the orphan list is recorded. Same request, with `"sweep": true` in the body. Unreferenced objects younger than one hour are still kept. The response has `swept: true`.
+`{"sweep": true}` is the only call that waits on Kyle. Send it only after two things are recorded: the completed full-bucket backup, and Kyle's written approval of the exact orphan list (8 paths at review time; if the query below returns a different count, stop and show him the new list). Same request, with `"sweep": true` in the body. Unreferenced objects younger than one hour are still kept. The response has `swept: true`.
 
 ## Backup, before anything is deleted
 
 Store this off the platform. Not in the repo, not on the worker, not in the Supabase project you are about to change.
 
-Sue's review counted 18 objects in the production `pin-photos` bucket. Eight of them are not referenced by a pin. A relocate with `"sweep": true` deletes unreferenced objects older than one hour, so those eight would be deleted. The first relocate uses `{}` and does not sweep. Kyle's written approval of that list is recorded before anyone sends `"sweep": true`.
+The full bucket backup below is required before the deploy and before the photo move. Sue's review counted 18 objects in the production `pin-photos` bucket. Eight of them are not referenced by a pin. A relocate with `"sweep": true` deletes unreferenced objects older than one hour, so those eight would be deleted. The deploy and the first relocate (`{}`, `swept: false`) do not need Kyle's approval of that list. `{"sweep": true}` does: it needs that completed backup and his written approval of the exact 8-path list.
 
 1. In the Supabase SQL editor (this is not a psql `copy` command), export the pin pointers and download the result as CSV from the editor:
 
