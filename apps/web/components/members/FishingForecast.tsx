@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { createClient } from '@bayou/supabase';
-import { isStagingHostname } from '@/lib/staging-host';
+import { isExactStagingHost } from '@/lib/staging-host';
 import { chicagoToday, formatDayLabel } from '@/lib/fishing-forecast/dates';
 import { loadForecast, type ForecastResult } from '@/lib/fishing-forecast/load';
 import type { FishingDay, MemberDayPhoto } from '@/lib/fishing-forecast/types';
@@ -295,7 +295,7 @@ function showTip(value: string): string {
 function AskGuideTeaser() {
   const [onStaging, setOnStaging] = useState(false);
   useEffect(() => {
-    setOnStaging(isStagingHostname(window.location.hostname));
+    setOnStaging(isExactStagingHost(window.location.hostname));
   }, []);
   if (!onStaging) return null;
   return (

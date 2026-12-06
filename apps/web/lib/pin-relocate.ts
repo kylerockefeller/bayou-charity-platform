@@ -9,6 +9,11 @@ export function isRelocatedPinPath(path: string): boolean {
   return RELOCATED_PATH.test(path);
 }
 
+/** Unreferenced objects are deleted only when the body says so. */
+export function relocateShouldSweep(body: unknown): boolean {
+  return !!body && typeof body === 'object' && (body as { sweep?: unknown }).sweep === true;
+}
+
 export function orphanIsDeletable(createdAt: string | null, now: number, minAgeMs = ORPHAN_MIN_AGE_MS): boolean {
   if (!createdAt) return false;
   const created = Date.parse(createdAt);

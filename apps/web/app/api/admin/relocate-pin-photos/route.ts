@@ -1,5 +1,5 @@
 import { pinPhotoPath } from '@/lib/pin-photo';
-import { copyBytesMatch, isRelocatedPinPath, orphanIsDeletable } from '@/lib/pin-relocate';
+import { copyBytesMatch, isRelocatedPinPath, orphanIsDeletable, relocateShouldSweep } from '@/lib/pin-relocate';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +44,13 @@ export async function POST(request: Request) {
   const profile = Array.isArray(profiles) ? profiles[0] : null;
   if (profile?.role !== 'admin' || profile?.status !== 'approved') {
     return Response.json({ error: 'Only an admin can relocate pin photos.' }, { status: 403 });
+  }
+
+  let sweep = false;
+  try {
+    sweep = relocateShouldSweep(await request.json());
+  } catch {
+    return Response.json({ error: 'Could not read the request.' }, { status: 400 });
   }
 
   const started = await rpc(url, serviceKey, 'begin_pin_relocate', { actor: adminId });
@@ -109,27 +116,29 @@ export async function POST(request: Request) {
       moved += 1;
     }
 
-    const livePins = await readPins(url, serviceKey);
-    if (livePins === 'incomplete') {
-      return Response.json({ error: 'The pin list was incomplete, so unused photos were kept.', moved, skipped, deleted }, { status: 500 });
-    }
-    const live = new Set<string>();
-    for (const pin of livePins) {
-      const path = pinPhotoPath(typeof pin.photo_url === 'string' ? pin.photo_url : null);
-      if (path) live.add(path);
-    }
-    const leftovers = await listObjects(url, serviceKey, '');
-    if (leftovers === 'incomplete') {
-      return Response.json({ error: 'The photo list was incomplete, so unused photos were kept.', moved, skipped, deleted }, { status: 500 });
-    }
-    const now = Date.now();
-    for (const object of leftovers) {
-      if (live.has(object.path) || !orphanIsDeletable(object.createdAt, now)) continue;
-      const removed = await removeObject(url, serviceKey, object.path);
-      if (removed) deleted += 1;
+    if (sweep) {
+      const livePins = await readPins(url, serviceKey);
+      if (livePins === 'incomplete') {
+        return Response.json({ error: 'The pin list was incomplete, so unused photos were kept.', moved, skipped, deleted, swept: false }, { status: 500 });
+      }
+      const live = new Set<string>();
+      for (const pin of livePins) {
+        const path = pinPhotoPath(typeof pin.photo_url === 'string' ? pin.photo_url : null);
+        if (path) live.add(path);
+      }
+      const leftovers = await listObjects(url, serviceKey, '');
+      if (leftovers === 'incomplete') {
+        return Response.json({ error: 'The photo list was incomplete, so unused photos were kept.', moved, skipped, deleted, swept: false }, { status: 500 });
+      }
+      const now = Date.now();
+      for (const object of leftovers) {
+        if (live.has(object.path) || !orphanIsDeletable(object.createdAt, now)) continue;
+        const removed = await removeObject(url, serviceKey, object.path);
+        if (removed) deleted += 1;
+      }
     }
 
-    return Response.json({ ok: true, moved, skipped, deleted });
+    return Response.json({ ok: true, moved, skipped, deleted, swept: sweep });
   } finally {
     await rpc(url, serviceKey, 'finish_pin_relocate', {});
   }

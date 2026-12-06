@@ -12,7 +12,7 @@ import {
   screenOutput,
 } from '@/lib/ask/guard';
 import { allowAsk } from '@/lib/ask/rate-limit';
-import { isStagingHostname } from '@/lib/staging-host';
+import { isExactStagingHost } from '@/lib/staging-host';
 
 export const runtime = 'nodejs';
 
@@ -47,7 +47,7 @@ function turnsFrom(body: unknown): Turn[] | null {
 }
 
 export async function POST(request: Request) {
-  if (!isStagingHostname(hostOf(request))) {
+  if (!isExactStagingHost(hostOf(request))) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
   if (!allowAsk(clientIp(request))) {

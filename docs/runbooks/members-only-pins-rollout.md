@@ -81,7 +81,7 @@ fetch('/api/admin/relocate-pin-photos', {
 
 The browser sends `Origin` for you. `Content-Type` must be `application/json`. A second tab started while this one is still running gets **409** `A relocate is already running.` Wait for the first call to finish. A later call is a no-op for pins already at `{userId}/r/{uuid}.ext`: `moved` is 0 and those rows are `skipped`.
 
-The route copies each other pin object to `{userId}/r/{uuid}.ext`, reads the copy back, and continues only when the SHA-256 matches. A mismatch deletes the copy and stops the run with **500**. It does not update that pin. Unused objects are deleted only when they are older than one hour and the pin list was read in full. A young leftover is kept. An incomplete pin list aborts before any unused photo is deleted.
+The body `{}` moves photos and does not delete unreferenced objects (`swept` is false). The route copies each other pin object to `{userId}/r/{uuid}.ext`, reads the copy back, and continues only when the SHA-256 matches. A mismatch deletes the copy and stops the run with **500**. It does not update that pin. Send `"sweep": true` only after Kyle's written approval of the orphan list is recorded. That pass deletes unreferenced objects older than one hour. A young leftover is kept. An incomplete list aborts before any unused photo is deleted.
 
 ## After
 

@@ -88,6 +88,7 @@ Apply on production `osiramhnynhwmlfyuqcp` only, and only when Kyle has asked. A
 7. `supabase/migrations/20261206010000_profiles_role_status_guard.sql` — already on production as of 6 December 2026. Idempotent. Applied on staging so the projects match.
 8. `supabase/migrations/20261206011000_crop_admin_insert_search_path.sql` — crop triggers also run on insert, and the functions set `search_path`. Does not change the zoom check. Apply on production. Do not use the proposed drafts.
 9. `supabase/migrations/20261206012000_profiles_guard_search_path_and_status.sql` — `search_path = public, pg_temp` on `is_admin()` and `profiles_role_status_guard()`, the member update policy also requires status unchanged, and anon loses insert, update, and delete on `profiles`. The trigger stays. Idempotent. Apply on production when Kyle asks. It does not replace the guard that is already there.
+10. `supabase/migrations/20261206013000_profiles_revoke_extra_grants.sql` — revoke truncate, references, and trigger on `profiles` from anon and authenticated. Idempotent.
 
 `pins_photo_crop_zoom_min` on production pins is ALREADY APPLIED. Kyle set it on 5 December 2026 at about 5:34 PM CT to `photo_crop_zoom IS NULL OR (photo_crop_zoom > 0 AND photo_crop_zoom <= 4)`. Do not treat the pins half as pending work. The same file also replaces `gallery_submissions_photo_crop_zoom_min` with that check. Read the production gallery constraint first. If it is not already that check, applying this file is what tightens it, and the file is idempotent (drop, then add the same name). Confirm the gallery table before anyone saves a gallery zoom below 1 on production. This verification did not read the production database.
 
@@ -108,11 +109,33 @@ Do this in a quiet hour. The members map is broken from the moment the new worke
 1. Take the backup in the next section, including every object in `pin-photos` and Kyle's written approval of the unreferenced paths. Stop if either is missing.
 2. Confirm the secrets and the `IMAGES` binding above. Do not put `XAI_API_KEY` on `bayou-charity-web`. The public guide chat stays on staging. `select public.pin_source_guard_ready();` is not required yet, because that function arrives in file 4.
 3. Deploy the web release to `bayou-charity-web` before the bucket is private. Merging to `main` is that deploy: `.github/workflows/web-deploy.yml` runs on a push to `main` that touches `apps/web/**`. It type-checks, uploads `SUPABASE_SERVICE_ROLE_KEY`, then `npm run deploy --workspace=apps/web`. Signed URLs and the new share route work while `pin-photos` is still public. Making the bucket private first breaks the worker that is live today.
-4. Immediately after that deploy, in the Supabase SQL editor, run files 1 through 4 as one transaction. File 2 alone blocks member pin inserts until file 3 runs, which is why they cannot be separate steps. Paste the four files in order inside `begin;` … `commit;`. If anything errors, `rollback` and the map stays on the old policies until you try again.
-5. Apply file 5. Then `select public.pin_source_guard_ready();` must be true. As a non-admin member, an insert or update that sets `source_member_id` must store null. Anon must not be able to execute `is_approved_member()`.
+4. Immediately after that deploy, in the Supabase SQL editor, run one transaction: files 1, 2, 3, 4, then 5, then 7, 8, and 9 (`20261206010000`, `20261206011000`, `20261206012000`). File 2 alone blocks member pin inserts until file 3 runs, which is why they cannot be separate steps. File 6 stays out of this transaction. Paste them in that order inside `begin;` … `commit;`. If anything errors, `rollback`. A rollback leaves the map broken: the new worker is live and the source-member relationship is still missing. Redeploy the previous worker before trying the transaction again. That redeploy is safe only before relocate has moved or deleted objects.
+5. After the commit, `select public.pin_source_guard_ready();` must be true. As a non-admin member, an insert or update that sets `source_member_id` must store null. Anon must not be able to execute `is_approved_member()`. Then confirm the new guards, in the SQL editor:
+
+```sql
+select pg_get_expr(polwithcheck, polrelid) like '%status%' as status_in_check
+from pg_policy
+where polrelid = 'public.profiles'::regclass and polname = 'update own profile';
+
+select count(*) = 0 as anon_cannot_write
+from information_schema.role_table_grants
+where table_schema = 'public' and table_name = 'profiles' and grantee = 'anon'
+  and privilege_type in ('INSERT', 'UPDATE', 'DELETE');
+
+select proname, proconfig
+from pg_proc
+where pronamespace = 'public'::regnamespace
+  and proname in ('is_admin', 'profiles_role_status_guard');
+
+select tgname, pg_get_triggerdef(oid)
+from pg_trigger
+where not tgisinternal
+  and tgname in ('pins_crop_admin_only', 'gallery_crop_admin_only');
+```
+
+`status_in_check` and `anon_cannot_write` are true. Both functions show `search_path=public, pg_temp`. Each crop trigger appears once, and the definition says `BEFORE INSERT OR UPDATE`.
 6. Not a production step. `20261205150000_photo_crop_zoom_bounds.sql` is already satisfied on production: the pin check is `photo_crop_zoom IS NULL OR (photo_crop_zoom > 0 AND photo_crop_zoom <= 4)`, applied by Kyle on 5 December 2026 at about 5:34 PM CT. Do not run that file on production.
-7. Not the old hand-copied trigger step. Do not run `supabase/proposed/NOT_APPLIED_pin_photo_crop.sql` or the gallery twin. Those drafts set the zoom check back to the old limit. Apply `20261206011000_crop_admin_insert_search_path.sql` instead. It does not change the zoom check. `20261206010000_profiles_role_status_guard.sql` is already on production (applied by hand on 6 December 2026). Re-running it is safe and not required.
-8. One approved admin, one browser tab, on `https://bayoucharity.org`, only after Kyle has approved the orphan list:
+7. One approved admin, one browser tab, on `https://bayoucharity.org`. This first call does not delete unreferenced objects:
 
 ```javascript
 fetch('/api/admin/relocate-pin-photos', {
@@ -125,13 +148,15 @@ fetch('/api/admin/relocate-pin-photos', {
 });
 ```
 
-A second tab while that call is running gets 409. A later call is a no-op for paths already at `{userId}/r/{uuid}.ext` (`moved` 0, those rows `skipped`). A SHA-256 mismatch deletes the new object and stops the run with 500. It does not sweep unused photos unless the pin list was read in full. Unused objects are deleted only when they are older than one hour.
+The response has `swept: false`. A second tab while that call is running gets 409. A later call is a no-op for pins already at `{userId}/r/{uuid}.ext`: `moved` is 0 and those rows are `skipped`. A SHA-256 mismatch deletes the new copy and stops the run with 500. It does not delete the old object for that pin.
+
+Run the sweep only after Kyle's written approval of the orphan list is recorded. Same request, with `"sweep": true` in the body. Unreferenced objects younger than one hour are still kept. The response has `swept: true`.
 
 ## Backup, before anything is deleted
 
 Store this off the platform. Not in the repo, not on the worker, not in the Supabase project you are about to change.
 
-Sue's review counted 18 objects in the production `pin-photos` bucket. Eight of them are not referenced by a pin. The relocate sweep deletes unreferenced objects older than one hour, so those eight would be deleted. Kyle reviews and approves that list of eight paths before anyone runs relocate.
+Sue's review counted 18 objects in the production `pin-photos` bucket. Eight of them are not referenced by a pin. A relocate with `"sweep": true` deletes unreferenced objects older than one hour, so those eight would be deleted. The first relocate uses `{}` and does not sweep. Kyle's written approval of that list is recorded before anyone sends `"sweep": true`.
 
 1. In the Supabase SQL editor (this is not a psql `copy` command), export the pin pointers and download the result as CSV from the editor:
 
@@ -143,7 +168,7 @@ order by id;
 
 2. Download every object in the production `pin-photos` bucket with the production service role. Every object, including ones no pin points at. Keep the storage path next to each file. A public URL is not a backup once the bucket is private. The Storage page in the dashboard can list the bucket; page through it until the count matches the bucket, not the pin table.
 
-3. In the SQL editor, list the unreferenced paths and send that result to Kyle. Do not run relocate until he approves these paths:
+3. In the SQL editor, list the unreferenced paths and send that result to Kyle. The move can run before this approval. The sweep cannot:
 
 ```sql
 select o.name
@@ -175,14 +200,15 @@ Fix forward. Deploying the previous worker does not bring the old objects back, 
 
 If a pin photo was deleted by mistake, restore that object and its `photo_url` from the off-platform backup. Do not make `pin-photos` public again to undo the relocate. That brings the coordinate leak back and does not recreate deleted files.
 
-Leave `source_submission_id`, `source_member_id`, `protect_pin_source_columns()`, `pin_gallery_audit`, `pin_gallery_rate`, and `pin_relocate_lock` in place.
+Leave `source_submission_id`, `source_member_id`, `protect_pin_source_columns()`, `pin_gallery_audit`, `pin_gallery_rate`, and `pin_relocate_lock` in place. Also leave `trg_profiles_role_status_guard`, `pins_crop_admin_only`, `gallery_crop_admin_only`, and the `update own profile` policy. Dropping any of those reopens the hole it closes.
 
 ## Left unchanged on purpose
 
 - The public `avatars` bucket.
 - Anonymous read of approved profile fields.
 - Pending members can still submit gallery photos. The share route and the pin-from-gallery route both refuse a pending row. The gallery insert policy does not require `status = approved`.
-- Host checks use the `Host` header only. They do not read `x-forwarded-host`. A host ending in `.workers.dev` is still treated as staging.
+- Host checks use the `Host` header only. They do not read `x-forwarded-host`. Noindex still treats any `*.workers.dev` host as staging, including `bayou-charity-web.bayoucharity.workers.dev`. `/almanac/ask` and `/api/ask` allow only `bayou-charity-web-staging.bayoucharity.workers.dev`.
+- `handle_new_user()` still hardcodes `ericgray928@gmail.com` and `kyle.rockefeller@bayoucharity.org` as admin on signup. That was not changed.
 - `XAI_API_KEY` stays off the production worker.
 - Cloudflare Web Analytics stays in the report-only policy, and `/volunteer` is still not excluded from the beacon.
 - HSTS was not added. The CSP is report-only.
