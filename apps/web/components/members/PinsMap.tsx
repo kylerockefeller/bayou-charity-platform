@@ -11,6 +11,7 @@ import { displayCrop, placePinImage } from '@/lib/pin-crop';
 import { PinCropEditor } from '@/components/members/PinCropEditor';
 import { removePinPhotoByUrl, removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { PhotoShare } from '@/components/share/PhotoShare';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 interface LeafletDivElement extends HTMLDivElement {
   _leaflet_id?: number;
@@ -28,7 +29,6 @@ type Season = 'All' | 'Spring' | 'Summer' | 'Fall' | 'Winter';
 interface PinsMapProps {
   userId: string;
   role: 'member' | 'guide' | 'admin';
-  canCrop: boolean;
 }
 
 declare global {
@@ -52,7 +52,8 @@ const SEASON_MONTHS: Record<Season, number[]> = {
   Winter: [12, 1, 2],
 };
 
-export function PinsMap({ userId, role, canCrop }: PinsMapProps) {
+export function PinsMap({ userId, role }: PinsMapProps) {
+  const canCrop = useCanCrop();
   const mapRef = useRef<LeafletDivElement>(null);
   const pinsGroupRef = useRef<LayerGroup | null>(null);
   const pendingGroupRef = useRef<LayerGroup | null>(null);

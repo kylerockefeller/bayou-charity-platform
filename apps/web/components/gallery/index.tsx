@@ -25,7 +25,7 @@ const GalleryClient = dynamic(() => import('./GalleryClient'), {
 type GalleryEvent = Database['public']['Tables']['gallery_events']['Row']
 type GallerySubmission = Database['public']['Tables']['gallery_submissions']['Row']
 
-export default function Gallery({ canCrop = false }: { canCrop?: boolean }) {
+export default function Gallery() {
   const [events, setEvents] = useState<GalleryEvent[]>([])
   const [submissions, setSubmissions] = useState<GallerySubmission[]>([])
   const [loading, setLoading] = useState(true)
@@ -65,5 +65,5 @@ export default function Gallery({ canCrop = false }: { canCrop?: boolean }) {
     )
   }
 
-  return <GalleryClient events={events} submissions={submissions} canCrop={canCrop} />
+  return <GalleryClient events={events} submissions={submissions} />
 }

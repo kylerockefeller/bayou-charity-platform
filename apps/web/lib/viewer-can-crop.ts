@@ -1,24 +1,23 @@
-import { headers } from 'next/headers';
+// Looks up profiles.role from the session cookie. Callers pass the cookie
+// header from the request. This file does not import next/headers: that
+// import is compiled out of server pages in this app.
 
-// Resolved on the server from the session cookie and profiles.role.
-// The crop buttons receive this boolean. They do not decide it in the browser.
-export async function viewerCanCrop(): Promise<boolean> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) return false;
-  const token = accessTokenFromCookie((await headers()).get('cookie'));
-  if (!token) return false;
+export async function viewerCanCropFromCookie(cookieHeader: string | null): Promise<boolean> {
   try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !anonKey) return false;
+    const token = accessTokenFromCookie(cookieHeader);
+    if (!token) return false;
     const userResponse = await fetch(`${url}/auth/v1/user`, {
       headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
-      cache: 'no-store',
     });
     const user = await userResponse.json().catch(() => null);
     const userId = user && typeof user === 'object' && 'id' in user ? String(user.id) : '';
     if (!userResponse.ok || !userId) return false;
     const profileResponse = await fetch(
       `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=role`,
-      { headers: { apikey: anonKey, Authorization: `Bearer ${token}` }, cache: 'no-store' },
+      { headers: { apikey: anonKey, Authorization: `Bearer ${token}` } },
     );
     const profiles = await profileResponse.json().catch(() => null);
     const role = Array.isArray(profiles) ? profiles[0]?.role : null;
@@ -34,7 +33,12 @@ function accessTokenFromCookie(cookieHeader: string | null): string | null {
     const index = part.indexOf('=');
     if (index < 1) return [];
     const name = part.slice(0, index).trim();
-    const value = decodeURIComponent(part.slice(index + 1).trim());
+    let value = part.slice(index + 1).trim();
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      return [];
+    }
     return name ? [{ name, value }] : [];
   });
   const named = pairs.find((cookie) => cookie.name.startsWith('sb-') && cookie.name.includes('auth-token'));

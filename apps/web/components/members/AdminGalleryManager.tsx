@@ -10,6 +10,7 @@ import { GALLERY_PHOTO_ASPECT, copyPendingToPublic, galleryPhotoUrl, gallerySign
 import { saveGalleryCrop } from '@/lib/save-gallery-crop';
 import { PhotoShare } from '@/components/share/PhotoShare';
 import type { PinCrop } from '@/lib/pin-crop';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 type GalleryEvent = Database['public']['Tables']['gallery_events']['Row'];
 type GallerySubmission = {
@@ -29,7 +30,8 @@ const PAGE_SIZE = 24;
 
 type StatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
 
-export function AdminGalleryManager({ canCrop = false }: { canCrop?: boolean }) {
+export function AdminGalleryManager() {
+  const canCrop = useCanCrop();
   const supabase = useMemo(() => createClient(), []);
 
   const [events, setEvents] = useState<GalleryEvent[]>([]);

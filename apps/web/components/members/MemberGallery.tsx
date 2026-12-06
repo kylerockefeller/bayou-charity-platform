@@ -18,6 +18,7 @@ import {
 import { saveGalleryCrop } from '@/lib/save-gallery-crop';
 import { PhotoShare } from '@/components/share/PhotoShare';
 import type { PinCrop } from '@/lib/pin-crop';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 type GallerySubmission = Database['public']['Tables']['gallery_submissions']['Row'] & {
   profiles: { display_name: string | null; avatar_url: string | null } | null;
@@ -27,10 +28,10 @@ type GalleryEvent = Database['public']['Tables']['gallery_events']['Row'];
 interface MemberGalleryProps {
   userId: string;
   role: 'member' | 'guide' | 'admin';
-  canCrop: boolean;
 }
 
-export function MemberGallery({ userId, role, canCrop }: MemberGalleryProps) {
+export function MemberGallery({ userId, role }: MemberGalleryProps) {
+  const canCrop = useCanCrop();
   const [submissions, setSubmissions] = useState<GallerySubmission[]>([]);
   const [events, setEvents] = useState<GalleryEvent[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('');

@@ -10,6 +10,7 @@ import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEdit
 import { removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { backfillArchived } from '@/lib/backfill';
 import { PhotoShare } from '@/components/share/PhotoShare';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 const WeatherWidget = React.lazy(() => import('./community/WeatherWidget'));
 
@@ -39,7 +40,8 @@ type Reaction = {
 
 type ReactionCounts = Record<string, { likes: number; same_spot: number; liked: boolean; spotted: boolean }>;
 
-export default function SocialFeed({ userId, role, canCrop }: { userId: string; role: string; canCrop: boolean }) {
+export default function SocialFeed({ userId, role }: { userId: string; role: string }) {
+  const canCrop = useCanCrop();
   const supabase = useMemo(() => createClient(), []);
   const [pins, setPins] = useState<Pin[]>([]);
   const [reactions, setReactions] = useState<ReactionCounts>({});

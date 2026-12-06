@@ -5,7 +5,6 @@
 import type { Metadata } from 'next';
 import Gallery from '@/components/gallery';
 import PageBackground from '@/components/shared/PageBackground';
-import { viewerCanCrop } from '@/lib/viewer-can-crop';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,13 +13,12 @@ export const metadata: Metadata = {
   description: 'Life on the bayou — photos and videos from Bayou Charity club events, fishing trips, and community gatherings.',
 };
 
-export default async function GalleryPage() {
-  const canCrop = await viewerCanCrop();
+export default function GalleryPage() {
   return (
     <>
       <PageBackground page="gallery" />
       <main className="relative z-10 pt-24">
-        <Gallery canCrop={canCrop} />
+        <Gallery />
       </main>
     </>
   );

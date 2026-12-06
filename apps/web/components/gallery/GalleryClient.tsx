@@ -17,6 +17,7 @@ import { GALLERY_PHOTO_ASPECT, galleryPhotoUrl, withOptionalCropColumns } from '
 import { PinCropEditor } from '@/components/members/PinCropEditor';
 import { PIN_PHOTO_ASPECT, normalizePinCrop, type PinCrop } from '@/lib/pin-crop';
 import { saveGalleryCrop } from '@/lib/save-gallery-crop';
+import { useCanCrop } from '@/lib/use-can-crop';
 import { withSignedPinPhotos } from '@/lib/pin-photo';
 
 // Lightbox only loads when a photo is clicked — defer its framer-motion AnimatePresence
@@ -73,7 +74,8 @@ const fadeUp: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1] } },
 };
 
-export default function GalleryClient({ events, submissions, canCrop = false }: GalleryClientProps & { canCrop?: boolean }) {
+export default function GalleryClient({ events, submissions }: GalleryClientProps) {
+  const canCrop = useCanCrop();
   const [activeEventId, setActiveEventId] = useState<string>('all');
   const [activeTab, setActiveTab] = useState<GalleryTab>('photos');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);

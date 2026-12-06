@@ -7,6 +7,7 @@ import { hasSavedCrop, isMissingCropColumn, normalizePinCrop, PIN_PHOTO_ASPECT, 
 import { withSignedPinPhotos } from '@/lib/pin-photo';
 import { MemberLoadError } from '@/lib/member-session';
 import { PhotoShare } from '@/components/share/PhotoShare';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 type CropRow = {
   id: string;
@@ -19,7 +20,8 @@ type CropRow = {
   profiles: { display_name: string | null } | { display_name: string | null }[] | null;
 };
 
-export function PinCropAdmin({ canCrop = false }: { canCrop?: boolean }) {
+export function PinCropAdmin() {
+  const canCrop = useCanCrop();
   const supabase = useMemo(() => createClient(), []);
   const [rows, setRows] = useState<CropRow[]>([]);
   const [error, setError] = useState<string | null>(null);
