@@ -12,6 +12,43 @@ test('home page renders', async ({ page }) => {
 test('sign-in page offers the OAuth providers', async ({ page }) => {
   await page.goto('/sign-in');
   await expect(page.getByRole('button', { name: /continue with google/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /continue with facebook/i })).toBeVisible();
+});
+
+test('staging sign-in can request an email link without creating an account', async ({ page }) => {
+  // Production customer-path runs stay on bayoucharity.org, where this form
+  // is hidden. Localhost and the staging worker are the hosts that show it.
+  const host = new URL(process.env.E2E_BASE_URL ?? 'https://bayoucharity.org').hostname;
+  const enabled =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === 'bayou-charity-web-staging.bayoucharity.workers.dev';
+  test.skip(!enabled, 'email sign-in is limited to the staging host');
+
+  await page.goto('/sign-in');
+  await expect(page.getByRole('button', { name: /continue with google/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /continue with facebook/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /continue with apple/i })).toHaveCount(0);
+  await expect(page.getByLabel('Email')).toBeVisible();
+
+  await page.getByLabel('Email').fill('not-an-email');
+  await page.getByRole('button', { name: /email me a sign-in link/i }).click();
+  const alert = page.locator('p[role="alert"]');
+  await expect(alert).toHaveText(/enter the email address/i);
+  await expect(page.getByLabel('6-digit code')).toHaveCount(0);
+
+  const otpRequest = page.waitForRequest(
+    (req) => req.url().includes('/auth/v1/otp') && req.method() === 'POST',
+  );
+  await page.getByLabel('Email').fill('no-such-member@bayoucharity.org');
+  await page.getByRole('button', { name: /email me a sign-in link/i }).click();
+  const request = await otpRequest;
+  const payload = JSON.parse(request.postData() ?? '{}') as { create_user?: boolean; email?: string };
+  expect(payload.create_user).toBe(false);
+  expect(payload.email).toBe('no-such-member@bayoucharity.org');
+  expect(decodeURIComponent(request.url())).toContain('/auth/callback');
+  await expect(alert).toHaveText(/no member account uses that email/i, { timeout: 15_000 });
+  await expect(page.getByLabel('6-digit code')).toHaveCount(0);
 });
 
 test('members area redirects anonymous visitors to sign-in', async ({ page }) => {

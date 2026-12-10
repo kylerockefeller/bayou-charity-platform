@@ -4,8 +4,8 @@ import path from 'node:path';
 
 // Signs in the dedicated E2E member account WITHOUT touching the OAuth UI.
 //
-// Why: the sign-in page only offers Google/Facebook/Apple, and third-party OAuth
-// flows actively block automation. But Supabase auth still honors the email/password
+// Why: these tests hit production. Email sign-in is limited to the staging host,
+// and third-party OAuth flows actively block automation. Supabase auth still honors the email/password
 // grant for users that have one — the e2e-test account was created directly in
 // auth.users with a password for exactly this purpose.
 //
