@@ -24,9 +24,6 @@
     "paths": {
       "@/*": [
         "./*"
-      ],
-      "next/headers": [
-        "./node_modules/next/headers.d.ts"
       ]
     },
     "target": "ES2017"
