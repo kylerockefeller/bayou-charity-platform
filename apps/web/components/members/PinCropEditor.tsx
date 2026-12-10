@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { optimizedImageSrc } from '@/lib/images';
 import {
   MAX_PIN_ZOOM,
   PIN_PHOTO_ASPECT,
+  autoFitCrop,
   containZoomFor,
+  hasSavedCrop,
   normalizePinCrop,
   pinImageBox,
   type PinCrop,
@@ -21,12 +22,6 @@ type CropPin = {
   photo_crop_zoom?: number | null;
 };
 
-function hasSavedCrop(pin: CropPin): boolean {
-  return typeof pin.photo_crop_zoom === 'number'
-    || typeof pin.photo_crop_x === 'number'
-    || typeof pin.photo_crop_y === 'number';
-}
-
 export function CroppedPinPhoto({
   src,
   alt,
@@ -36,43 +31,51 @@ export function CroppedPinPhoto({
 }: {
   src: string;
   alt: string;
-  crop: PinCrop;
+  crop?: PinCrop | null;
   onNaturalSize?: (size: PinSize) => void;
   concealed?: boolean;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const naturalRef = useRef<PinSize | null>(null);
+  const [framing, setFraming] = useState<PinCrop>(crop ?? { x: 50, y: 8, zoom: 1 });
   const [box, setBox] = useState<ReturnType<typeof pinImageBox> | null>(null);
+
+  const place = (size: PinSize, next: PinCrop) => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const rect = frame.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+    setBox(pinImageBox(next, { width: rect.width, height: rect.height }, size));
+  };
 
   const rememberSize = (img: HTMLImageElement) => {
     if (!img.naturalWidth) return;
     const size = { width: img.naturalWidth, height: img.naturalHeight };
     naturalRef.current = size;
     onNaturalSize?.(size);
-    const frame = frameRef.current;
-    if (!frame) return;
-    const rect = frame.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return;
-    setBox(pinImageBox(crop, { width: rect.width, height: rect.height }, size));
+    const frame = frameRef.current?.getBoundingClientRect();
+    const next = crop ?? autoFitCrop(
+      frame && frame.width > 1 ? { width: frame.width, height: frame.height } : { width: 2, height: 1 },
+      size,
+    );
+    setFraming(next);
+    place(size, next);
   };
 
   useEffect(() => {
     const frame = frameRef.current;
-    const natural = naturalRef.current;
-    if (frame && natural) {
-      const rect = frame.getBoundingClientRect();
-      if (rect.width >= 1 && rect.height >= 1) {
-        setBox(pinImageBox(crop, { width: rect.width, height: rect.height }, natural));
-      }
-    }
     if (!frame) return;
-    const observer = new ResizeObserver(() => {
+    const apply = () => {
       const size = naturalRef.current;
       const rect = frame.getBoundingClientRect();
       if (!size || rect.width < 1 || rect.height < 1) return;
-      setBox(pinImageBox(crop, { width: rect.width, height: rect.height }, size));
-    });
+      const next = crop ?? autoFitCrop({ width: rect.width, height: rect.height }, size);
+      setFraming(next);
+      setBox(pinImageBox(next, { width: rect.width, height: rect.height }, size));
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
     observer.observe(frame);
     return () => observer.disconnect();
   }, [crop]);
@@ -85,7 +88,16 @@ export function CroppedPinPhoto({
   }, [src]);
 
   return (
-    <div ref={frameRef} className="absolute inset-0 overflow-hidden">
+    <div ref={frameRef} className="absolute inset-0 overflow-hidden bg-green-deep/30">
+      {framing.zoom < 0.98 && (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={src}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
+        />
+      )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
@@ -111,12 +123,12 @@ export function PinCropEditor({
 }: {
   pin: CropPin;
   onClose: () => void;
-  onSaved: (crop: PinCrop) => void;
+  onSaved: (crop: PinCrop | null) => void;
   aspect?: string;
-  saveCrop?: (crop: PinCrop) => Promise<{ ok: true } | { ok: false; error: string }>;
+  saveCrop?: (crop: PinCrop | null) => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
   const saved = hasSavedCrop(pin);
-  const [crop, setCrop] = useState<PinCrop>(() => saved ? normalizePinCrop(pin) : { x: 50, y: 50, zoom: 1 });
+  const [crop, setCrop] = useState<PinCrop>(() => saved ? normalizePinCrop(pin) : { x: 50, y: 8, zoom: 1 });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [natural, setNatural] = useState<PinSize | null>(null);
@@ -148,9 +160,9 @@ export function PinCropEditor({
   }, []);
 
   useEffect(() => {
-            if (fitted.current || !natural || !frameSize) return;
+    if (fitted.current || !natural || !frameSize) return;
     fitted.current = true;
-    setCrop({ x: 50, y: 50, zoom: containZoomFor(frameSize, natural) });
+    setCrop(autoFitCrop(frameSize, natural));
     setShowPhoto(true);
   }, [natural, frameSize]);
 
@@ -239,6 +251,29 @@ export function PinCropEditor({
     }
   }
 
+  async function resetAuto() {
+    if (natural && frameSize) setCrop(autoFitCrop(frameSize, natural));
+    setSaving(true);
+    setError(null);
+    try {
+      const result = await withClientTimeout(
+        saveCrop ? saveCrop(null) : savePinPhotoCrop(pin.id, null),
+        20000,
+        'Saving took too long. Please try again.',
+      );
+      if (!result?.ok) {
+        setError(result?.error || 'Could not save the crop.');
+        return;
+      }
+      onSaved(null);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the crop.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-[60] bg-green-deep/60 flex items-end md:items-center justify-center p-3" onClick={onClose}>
       <div
@@ -265,7 +300,7 @@ export function PinCropEditor({
           onPointerCancel={onPointerEnd}
         >
           <CroppedPinPhoto
-            src={optimizedImageSrc(pin.photo_url, 1200)}
+            src={pin.photo_url}
             alt={pin.caption ?? 'Pin photo'}
             crop={crop}
             onNaturalSize={setNatural}
@@ -288,10 +323,11 @@ export function PinCropEditor({
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setCrop({ x: 50, y: 50, zoom: containZoom })}
-            className="px-4 py-2 rounded-full border border-gold/30 font-serif text-sm text-text-dark dark:text-cream"
+            onClick={() => { void resetAuto(); }}
+            disabled={saving}
+            className="px-4 py-2 rounded-full border border-gold/30 font-serif text-sm text-text-dark dark:text-cream disabled:opacity-50"
           >
-            Reset
+            Reset to full photo
           </button>
           <button
             type="button"
@@ -320,12 +356,12 @@ function clampZoom(value: number, min: number): number {
 
 async function savePinPhotoCrop(
   pinId: string,
-  crop: PinCrop,
+  crop: PinCrop | null,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const response = await fetch('/api/pin-crop', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pinId, crop }),
+    body: JSON.stringify(crop ? { pinId, crop } : { pinId, reset: true }),
   });
   const result = await response.json().catch(() => null);
   if (!result || typeof result !== 'object' || !('ok' in result)) {

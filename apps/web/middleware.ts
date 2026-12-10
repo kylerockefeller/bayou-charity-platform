@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createMiddlewareClient } from '@bayou/supabase/middleware';
-import { isStagingHostname } from '@/lib/staging-host';
+import { isExactStagingHost, isStagingHostname } from '@/lib/staging-host';
 
 function withStagingRobots(response: NextResponse, request: NextRequest): NextResponse {
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? request.nextUrl.hostname;
+  const host = request.headers.get('host') ?? request.nextUrl.hostname;
   if (isStagingHostname(host)) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   }
@@ -24,7 +24,18 @@ function isServerAction(request: NextRequest): boolean {
 }
 
 export async function middleware(request: NextRequest) {
-  if (!request.nextUrl.pathname.startsWith('/members')) {
+  const path = request.nextUrl.pathname;
+  const host = request.headers.get('host') ?? request.nextUrl.hostname;
+  // Public guide chat exists only on the staging Worker. bayoucharity.org gets 404.
+  if (path === '/almanac/ask' || path.startsWith('/api/ask')) {
+    if (!isExactStagingHost(host)) {
+      return path.startsWith('/api/ask')
+        ? NextResponse.json({ error: 'Not found' }, { status: 404 })
+        : new NextResponse('Not found', { status: 404 });
+    }
+  }
+
+  if (!path.startsWith('/members')) {
     return withStagingRobots(NextResponse.next(), request);
   }
 

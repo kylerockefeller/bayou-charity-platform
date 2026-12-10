@@ -353,6 +353,8 @@ export type Database = {
           photo_crop_y: number | null
           photo_crop_zoom: number | null
           species: string | null
+          source_member_id: string | null
+          source_submission_id: string | null
           user_id: string | null
         }
         Insert: {
@@ -393,6 +395,13 @@ export type Database = {
           {
             foreignKeyName: "pins_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pins_source_member_id_fkey"
+            columns: ["source_member_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
