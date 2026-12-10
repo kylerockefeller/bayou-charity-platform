@@ -7,7 +7,8 @@ import { defineConfig } from '@playwright/test';
 // to be prod-safe: they assert on client-side gates and page behavior, and the only
 // write they can produce is a pending gallery upload the admin can reject.
 //
-// Auth: the sign-in UI is OAuth-only (Google/FB/Apple), which can't be automated.
+// Auth: production sign-in under test is still Google/Facebook/Apple. Email
+// sign-in is limited to the staging host, and OAuth can't be automated.
 // auth.setup.ts instead signs in the dedicated e2e member account via the
 // Supabase password grant and injects the session cookie — see that file.
 // Credentials come from env (E2E_EMAIL / E2E_PASSWORD, GitHub secrets in CI) and
