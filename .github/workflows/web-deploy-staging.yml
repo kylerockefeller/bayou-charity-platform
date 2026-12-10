@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - 'staging/**'
+      # Staging Worker only. Lets this security fix reach the staging site
+      # without merging to main or pushing the staging/homepage-logo branch.
+      - 'cursor/share-image-public-only-200c'
     paths:
       - 'apps/web/**'
       - 'packages/**'
