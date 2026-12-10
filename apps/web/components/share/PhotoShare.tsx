@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { shareImageQuery } from '@/lib/share/cache-key';
 import { CATCH_SHARE_TEXT } from '@/lib/share/copy';
 
 type ShareKind = 'pin' | 'gallery' | 'avatar';
@@ -16,7 +17,7 @@ export function PhotoShare({ kind, id }: { kind: ShareKind; id: string }) {
   }
 
   async function cleanedFile(): Promise<File> {
-    const response = await fetch(`/api/share-image?kind=${kind}&id=${encodeURIComponent(id)}&variant=square`);
+    const response = await fetch(`/api/share-image?${shareImageQuery(kind, id, 'square')}`);
     if (!response.ok) throw new Error('unavailable');
     const blob = await response.blob();
     return new File([blob], 'bayou-charity-catch.jpg', { type: 'image/jpeg' });

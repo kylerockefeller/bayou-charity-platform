@@ -48,6 +48,7 @@ export async function GET(request: Request) {
         'Cache-Control': 'public, max-age=86400',
         'X-Content-Type-Options': 'nosniff',
         'X-Share-Cache': 'miss',
+        'X-Share-Image': record.source,
         'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="bayou-charity-catch.jpg"`,
       },
     });
