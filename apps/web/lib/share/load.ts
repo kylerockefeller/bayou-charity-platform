@@ -1,7 +1,10 @@
 import { ID_PATTERN, ogTitle, publicSpecies } from './copy';
 import { sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
+import { readBundledAsset } from './assets';
+import { isAllowedPublicGalleryUrl, planShareImage, type ShareImagePlan } from './public-image';
 
 export type ShareKind = 'pin' | 'gallery' | 'avatar';
+export type ShareImageSource = ShareImagePlan['source'];
 
 export type ShareMeta = {
   title: string;
@@ -11,9 +14,12 @@ export type ShareMeta = {
 export type ShareRecord = ShareMeta & {
   crop: PinCrop | null;
   bytes: Uint8Array;
+  source: ShareImageSource;
 };
 
 type SupabaseEnv = { url: string; serviceKey: string };
+
+const MAX_IMAGE_BYTES = 8_000_000;
 
 function env(): SupabaseEnv | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -27,7 +33,15 @@ function headers(serviceKey: string): HeadersInit {
 }
 
 async function rest(env: SupabaseEnv, path: string): Promise<unknown> {
-  const response = await fetch(`${env.url}/rest/v1/${path}`, { headers: headers(env.serviceKey) });
+  let origin: string;
+  try {
+    const base = new URL(env.url);
+    if (base.protocol !== 'https:' || base.username || base.password) return null;
+    origin = base.origin;
+  } catch {
+    return null;
+  }
+  const response = await fetch(`${origin}/rest/v1/${path}`, { headers: headers(env.serviceKey) });
   if (!response.ok) return null;
   return response.json();
 }
@@ -57,46 +71,75 @@ function cropFrom(row: Record<string, unknown>): PinCrop | null {
   });
 }
 
-async function download(env: SupabaseEnv, target: string): Promise<Uint8Array | null> {
-  const supabaseHost = target.startsWith(env.url);
+async function readLimited(response: Response): Promise<Uint8Array | null> {
+  const declared = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declared) && (declared <= 0 || declared > MAX_IMAGE_BYTES)) return null;
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_IMAGE_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes.byteLength > 0 ? bytes : null;
+}
+
+// No service-role header. Redirects are not followed: a public object must
+// itself be the image, not a bounce to some other host.
+async function downloadPublicGallery(supabaseUrl: string, target: string): Promise<Uint8Array | null> {
+  if (!isAllowedPublicGalleryUrl(supabaseUrl, target)) return null;
   let response: Response;
   try {
-    response = await fetch(target, supabaseHost ? { headers: headers(env.serviceKey) } : undefined);
+    response = await fetch(target, { redirect: 'manual', headers: { Accept: 'image/*' } });
   } catch {
     return null;
   }
-  if (!response.ok) return null;
+  if (response.status < 200 || response.status >= 300) {
+    await response.body?.cancel();
+    return null;
+  }
   const type = response.headers.get('content-type') ?? '';
-  if (type && !type.startsWith('image/')) return null;
-  return new Uint8Array(await response.arrayBuffer());
-}
-
-function storageUrl(env: SupabaseEnv, bucket: string, storagePath: string): string {
-  const encoded = storagePath.split('/').map((part) => encodeURIComponent(part)).join('/');
-  return `${env.url}/storage/v1/object/${bucket}/${encoded}`;
+  if (!type.startsWith('image/')) {
+    await response.body?.cancel();
+    return null;
+  }
+  return readLimited(response);
 }
 
 async function pinRow(env: SupabaseEnv, id: string): Promise<Record<string, unknown> | null> {
-  const withCrop = await rest(
+  const encoded = encodeURIComponent(id);
+  const withSource = await rest(
     env,
-    `pins?id=eq.${id}&select=species,photo_url,photo_crop_x,photo_crop_y,photo_crop_zoom,profiles(display_name)`,
+    `pins?id=eq.${encoded}&select=species,source_submission_id,profiles!pins_user_id_fkey(display_name)`,
   );
-  const cropped = firstRow(withCrop);
-  if (cropped) return cropped;
-  const plain = await rest(env, `pins?id=eq.${id}&select=species,photo_url,profiles(display_name)`);
-  return firstRow(plain);
+  if (Array.isArray(withSource)) return firstRow(withSource);
+  const legacy = await rest(env, `pins?id=eq.${encoded}&select=species,profiles!pins_user_id_fkey(display_name)`);
+  return firstRow(legacy);
 }
 
 async function galleryRow(env: SupabaseEnv, id: string): Promise<Record<string, unknown> | null> {
+  const encoded = encodeURIComponent(id);
   const withCrop = await rest(
     env,
-    `gallery_submissions?id=eq.${id}&select=status,storage_path,photo_crop_x,photo_crop_y,photo_crop_zoom,profiles!member_id(display_name)`,
+    `gallery_submissions?id=eq.${encoded}&select=status,storage_path,photo_crop_x,photo_crop_y,photo_crop_zoom,profiles!member_id(display_name)`,
   );
-  const cropped = firstRow(withCrop);
-  if (cropped) return cropped;
+  if (Array.isArray(withCrop)) return firstRow(withCrop);
   const plain = await rest(
     env,
-    `gallery_submissions?id=eq.${id}&select=status,storage_path,profiles!member_id(display_name)`,
+    `gallery_submissions?id=eq.${encoded}&select=status,storage_path,profiles!member_id(display_name)`,
   );
   return firstRow(plain);
 }
@@ -105,8 +148,29 @@ type Located = {
   title: string;
   species: string | null;
   crop: PinCrop | null;
+  source: ShareImageSource;
   fetchBytes: () => Promise<Uint8Array | null>;
 };
+
+function defaultImage(): Located {
+  return {
+    title: ogTitle(null),
+    species: null,
+    crop: null,
+    source: 'default',
+    fetchBytes: () => readBundledAsset('marsh'),
+  };
+}
+
+function publicImage(supabaseUrl: string, row: Record<string, unknown>, plan: Extract<ShareImagePlan, { source: 'public' }>, species: string | null): Located {
+  return {
+    title: ogTitle(displayName(row)),
+    species,
+    crop: cropFrom(row),
+    source: 'public',
+    fetchBytes: () => downloadPublicGallery(supabaseUrl, plan.url),
+  };
+}
 
 async function locate(kind: ShareKind, id: string): Promise<Located | null> {
   if (!ID_PATTERN.test(id)) return null;
@@ -115,39 +179,43 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
 
   if (kind === 'pin') {
     const row = await pinRow(supabase, id);
-    const photoUrl = row && typeof row.photo_url === 'string' ? row.photo_url : '';
-    if (!row || !photoUrl.startsWith('https://')) return null;
-    return {
-      title: ogTitle(displayName(row)),
-      species: publicSpecies(typeof row.species === 'string' ? row.species : null),
-      crop: cropFrom(row),
-      fetchBytes: () => download(supabase, photoUrl),
-    };
+    if (!row) return null;
+    const sourceId = typeof row.source_submission_id === 'string' ? row.source_submission_id : '';
+    const gallery = sourceId && ID_PATTERN.test(sourceId) ? await galleryRow(supabase, sourceId) : null;
+    const plan = planShareImage({
+      kind: 'pin',
+      supabaseUrl: supabase.url,
+      galleryStatus: gallery?.status,
+      galleryPath: gallery?.storage_path,
+    });
+    if (plan.source === 'public' && gallery) {
+      return publicImage(
+        supabase.url,
+        gallery,
+        plan,
+        publicSpecies(typeof row.species === 'string' ? row.species : null),
+      );
+    }
+    return defaultImage();
   }
 
   if (kind === 'gallery') {
     const row = await galleryRow(supabase, id);
-    const storagePath = row && typeof row.storage_path === 'string' ? row.storage_path : '';
-    if (!row || !storagePath || storagePath.includes('..')) return null;
-    const bucket = row.status === 'approved' ? 'gallery-public' : 'gallery-pending';
-    const target = storageUrl(supabase, bucket, storagePath);
-    return {
-      title: ogTitle(displayName(row)),
-      species: null,
-      crop: cropFrom(row),
-      fetchBytes: () => download(supabase, target),
-    };
+    if (!row) return null;
+    const plan = planShareImage({
+      kind: 'gallery',
+      supabaseUrl: supabase.url,
+      galleryStatus: row.status,
+      galleryPath: row.storage_path,
+    });
+    if (plan.source === 'public') return publicImage(supabase.url, row, plan, null);
+    return defaultImage();
   }
 
-  const profile = firstRow(await rest(supabase, `profiles?id=eq.${id}&select=avatar_url,display_name`));
-  const avatarUrl = profile && typeof profile.avatar_url === 'string' ? profile.avatar_url : '';
-  if (!profile || !avatarUrl.startsWith('https://')) return null;
-  return {
-    title: ogTitle(typeof profile.display_name === 'string' ? profile.display_name : null),
-    species: null,
-    crop: null,
-    fetchBytes: () => download(supabase, avatarUrl),
-  };
+  // avatar_url is member-editable and is never a share image.
+  const profile = firstRow(await rest(supabase, `profiles?id=eq.${encodeURIComponent(id)}&select=id`));
+  if (!profile) return null;
+  return defaultImage();
 }
 
 export async function loadShareMeta(kind: ShareKind, id: string): Promise<ShareMeta | null> {
@@ -160,6 +228,25 @@ export async function loadShareRecord(kind: ShareKind, id: string): Promise<Shar
   const located = await locate(kind, id);
   if (!located) return null;
   const bytes = await located.fetchBytes();
-  if (!bytes) return null;
-  return { title: located.title, species: located.species, crop: located.crop, bytes };
+  if (located.source === 'public' && bytes) {
+    return {
+      title: located.title,
+      species: located.species,
+      crop: located.crop,
+      bytes,
+      source: 'public',
+    };
+  }
+  try {
+    const fallback = located.source === 'default' && bytes ? bytes : await readBundledAsset('marsh');
+    return {
+      title: ogTitle(null),
+      species: null,
+      crop: null,
+      bytes: fallback,
+      source: 'default',
+    };
+  } catch {
+    return null;
+  }
 }
