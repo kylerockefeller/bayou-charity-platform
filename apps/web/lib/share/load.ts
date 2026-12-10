@@ -83,7 +83,7 @@ async function readLimited(response: Response): Promise<Uint8Array | null> {
     if (done) break;
     total += value.byteLength;
     if (total > MAX_IMAGE_BYTES) {
-      await reader.cancel();
+      void reader.cancel().catch(() => {});
       return null;
     }
     chunks.push(value);
@@ -107,13 +107,15 @@ async function downloadPublicGallery(supabaseUrl: string, target: string): Promi
   } catch {
     return null;
   }
+  // Do not await cancel(): under Next's patched fetch it never settles for a
+  // redirect, error, or non-image body, and the request hangs.
   if (response.status < 200 || response.status >= 300) {
-    await response.body?.cancel();
+    void response.body?.cancel().catch(() => {});
     return null;
   }
   const type = response.headers.get('content-type') ?? '';
   if (!type.startsWith('image/')) {
-    await response.body?.cancel();
+    void response.body?.cancel().catch(() => {});
     return null;
   }
   return readLimited(response);
