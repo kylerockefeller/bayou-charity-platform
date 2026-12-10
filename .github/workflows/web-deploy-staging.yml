@@ -17,6 +17,17 @@ on:
       - 'package-lock.json'
   workflow_dispatch:
 
+# Every trigger publishes the same Worker, bayou-charity-web-staging, so the
+# group is a fixed name rather than github.ref. staging/**, the share-image
+# branch, and workflow_dispatch therefore take turns.
+# cancel-in-progress stays false so an OpenNext upload or secret update is
+# not killed mid-flight. queue: single keeps only the newest pending run, so
+# an older waiting run is cancelled and does not deploy after a newer one.
+concurrency:
+  group: bayou-charity-web-staging
+  cancel-in-progress: false
+  queue: single
+
 jobs:
   deploy:
     runs-on: ubuntu-24.04
