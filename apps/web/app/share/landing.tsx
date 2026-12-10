@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
+import { shareImageQuery } from '@/lib/share/cache-key';
 import { ID_PATTERN, OG_DESCRIPTION } from '@/lib/share/copy';
 import { loadShareMeta, type ShareKind } from '@/lib/share/load';
 
@@ -15,7 +16,7 @@ export async function shareMetadata(kind: ShareKind, id: string): Promise<Metada
   const record = ID_PATTERN.test(id) ? await loadShareMeta(kind, id) : null;
   const title = record?.title ?? 'Fish Pics | Bayou Charity Fishing Club';
   const base = await origin();
-  const image = `${base}/api/share-image?kind=${kind}&id=${id}&variant=og`;
+  const image = `${base}/api/share-image?${shareImageQuery(kind, id, 'og')}`;
   return {
     title,
     description: OG_DESCRIPTION,
@@ -37,7 +38,7 @@ export async function ShareLanding({ kind, id }: { kind: ShareKind; id: string }
   return (
     <main className="mx-auto max-w-xl px-4 pb-20 pt-28">
       <img
-        src={`/api/share-image?kind=${kind}&id=${id}&variant=square`}
+        src={`/api/share-image?${shareImageQuery(kind, id, 'square')}`}
         width={1080}
         height={1080}
         alt={alt}
