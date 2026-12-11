@@ -18,6 +18,7 @@ import { PinCropEditor } from '@/components/members/PinCropEditor';
 import { PIN_PHOTO_ASPECT, normalizePinCrop, type PinCrop } from '@/lib/pin-crop';
 import { saveGalleryCrop } from '@/lib/save-gallery-crop';
 import { useCanCrop } from '@/lib/use-can-crop';
+import { PIN_SOURCE_EMBED, pinPhotoCredit } from '@/lib/photo-credit';
 import { withSignedPinPhotos } from '@/lib/pin-photo';
 
 // Lightbox only loads when a photo is clicked — defer its framer-motion AnimatePresence
@@ -142,7 +143,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
         .not('photo_url', 'is', null)
         .order('created_at', { ascending: false })
         .limit(100),
-      'id, photo_url, caption, species, location_name, user_id',
+      `id, photo_url, caption, species, location_name, user_id, ${PIN_SOURCE_EMBED}`,
     ).then(async ({ data, error }) => {
         if (error) {
           // Swallowing this rendered an empty tab indistinguishable from "no
@@ -157,6 +158,8 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
           species: string | null;
           location_name: string | null;
           user_id?: string | null;
+          source_submission_id?: string | null;
+          source_member?: { display_name: string | null } | { display_name: string | null }[] | null;
           photo_crop_x?: number | null;
           photo_crop_y?: number | null;
           photo_crop_zoom?: number | null;
@@ -166,6 +169,7 @@ export default function GalleryClient({ events, submissions }: GalleryClientProp
             ? `${pin.species} caught ${pin.location_name ? 'at ' + pin.location_name : 'on the bayou'}`
             : pin.caption || 'Bayou Charity member catch',
           caption: pin.caption || undefined,
+          credit: pinPhotoCredit(pin),
           width: 1200,
           height: 900,
           index: i,

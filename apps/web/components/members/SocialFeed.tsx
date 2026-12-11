@@ -7,6 +7,8 @@ import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
 import { MemberLoadError } from '@/lib/member-session';
 import { hasSavedCrop, isMissingCropColumn, normalizePinCrop } from '@/lib/pin-crop';
 import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEditor';
+import { PhotoByline } from '@/components/members/PhotoByline';
+import { PIN_SOURCE_EMBED, pinPhotoCredit } from '@/lib/photo-credit';
 import { removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { backfillArchived } from '@/lib/backfill';
 import { PhotoShare } from '@/components/share/PhotoShare';
@@ -29,6 +31,8 @@ type Pin = {
   created_at: string;
   catch_date: string | null;
   archived_at: string | null;
+  source_submission_id?: string | null;
+  source_member?: { display_name: string | null } | { display_name: string | null }[] | null;
   profiles: { display_name: string | null; avatar_url: string | null } | null;
 };
 
@@ -62,7 +66,7 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
     setLoading(true);
     // No `.is('archived_at', null)` here — the never-empty rule (lib/backfill.ts)
     // needs archived rows so a quiet season still renders a feed.
-    const baseColumns = 'id, user_id, photo_url, lat, lng, location_name, caption, species, created_at, catch_date, archived_at, profiles!pins_user_id_fkey(display_name, avatar_url)';
+    const baseColumns = `id, user_id, photo_url, lat, lng, location_name, caption, species, created_at, catch_date, archived_at, profiles!pins_user_id_fkey(display_name, avatar_url), ${PIN_SOURCE_EMBED}`;
     const withCrop = await supabase
       .from('pins')
       .select(`${baseColumns}, photo_crop_x, photo_crop_y, photo_crop_zoom`)
@@ -280,7 +284,9 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
         {pins.length === 0 && (
           <p className="text-text-mid text-center py-12">No posts yet. Be the first to share a catch!</p>
         )}
-        {pins.map(pin => (
+        {pins.map(pin => {
+          const credit = pinPhotoCredit(pin);
+          return (
           <article key={pin.id} className="bg-white dark:bg-green-deep/30 rounded-2xl border border-green-water/20 dark:border-green-water/25 shadow-[0_1px_6px_rgba(13,43,62,0.06)] overflow-hidden">
             {/* Header */}
             <div className="flex items-center gap-3 p-4">
@@ -317,10 +323,13 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
               >
                 <CroppedPinPhoto
                   src={pin.photo_url}
-                  alt={pin.caption ?? 'catch photo'}
+                  alt={[pin.caption ?? 'catch photo', credit].filter(Boolean).join('. ')}
                   crop={hasSavedCrop(pin) ? normalizePinCrop(pin) : null}
                 />
               </div>
+            )}
+            {pin.photo_url && (
+              <PhotoByline credit={credit} className="px-4 pt-2 font-serif text-xs text-text-mid dark:text-cream/70" />
             )}
 
             {/* Species tag */}
@@ -365,7 +374,8 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
               </div>
             )}
           </article>
-        ))}
+          );
+        })}
       </div>
 
       {/* Right Sidebar */}
@@ -497,8 +507,12 @@ export default function SocialFeed({ userId, role }: { userId: string; role: str
         >
           <CroppedPinPhoto
             src={expandedPhoto.photo_url}
-            alt="Expanded catch photo"
+            alt={['Expanded catch photo', pinPhotoCredit(expandedPhoto)].filter(Boolean).join('. ')}
             crop={hasSavedCrop(expandedPhoto) ? normalizePinCrop(expandedPhoto) : null}
+          />
+          <PhotoByline
+            credit={pinPhotoCredit(expandedPhoto)}
+            className="absolute bottom-3 left-3 rounded-full bg-green-deep/80 px-3 py-1 font-serif text-xs text-cream"
           />
         </div>
         {canCrop && (

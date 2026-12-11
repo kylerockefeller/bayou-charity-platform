@@ -1,3 +1,4 @@
+import { photoCreditLine } from '@/lib/photo-credit';
 import { ID_PATTERN, ogTitle, publicSpecies } from './copy';
 import { sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
 import { readBundledAsset } from './assets';
@@ -9,6 +10,7 @@ export type ShareImageSource = ShareImagePlan['source'];
 export type ShareMeta = {
   title: string;
   species: string | null;
+  credit: string | null;
 };
 
 export type ShareRecord = ShareMeta & {
@@ -149,6 +151,7 @@ async function galleryRow(env: SupabaseEnv, id: string): Promise<Record<string, 
 type Located = {
   title: string;
   species: string | null;
+  credit: string | null;
   crop: PinCrop | null;
   source: ShareImageSource;
   fetchBytes: () => Promise<Uint8Array | null>;
@@ -158,16 +161,24 @@ function defaultImage(): Located {
   return {
     title: ogTitle(null),
     species: null,
+    credit: null,
     crop: null,
     source: 'default',
     fetchBytes: () => readBundledAsset('marsh'),
   };
 }
 
-function publicImage(supabaseUrl: string, row: Record<string, unknown>, plan: Extract<ShareImagePlan, { source: 'public' }>, species: string | null): Located {
+function publicImage(
+  supabaseUrl: string,
+  row: Record<string, unknown>,
+  plan: Extract<ShareImagePlan, { source: 'public' }>,
+  species: string | null,
+  credit: string | null,
+): Located {
   return {
     title: ogTitle(displayName(row)),
     species,
+    credit,
     crop: cropFrom(row),
     source: 'public',
     fetchBytes: () => downloadPublicGallery(supabaseUrl, plan.url),
@@ -196,6 +207,7 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
         gallery,
         plan,
         publicSpecies(typeof row.species === 'string' ? row.species : null),
+        photoCreditLine(displayName(gallery)),
       );
     }
     return defaultImage();
@@ -210,7 +222,7 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
       galleryStatus: row.status,
       galleryPath: row.storage_path,
     });
-    if (plan.source === 'public') return publicImage(supabase.url, row, plan, null);
+    if (plan.source === 'public') return publicImage(supabase.url, row, plan, null, null);
     return defaultImage();
   }
 
@@ -223,7 +235,7 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
 export async function loadShareMeta(kind: ShareKind, id: string): Promise<ShareMeta | null> {
   const located = await locate(kind, id);
   if (!located) return null;
-  return { title: located.title, species: located.species };
+  return { title: located.title, species: located.species, credit: located.credit };
 }
 
 export async function loadShareRecord(kind: ShareKind, id: string): Promise<ShareRecord | null> {
@@ -234,6 +246,7 @@ export async function loadShareRecord(kind: ShareKind, id: string): Promise<Shar
     return {
       title: located.title,
       species: located.species,
+      credit: located.credit,
       crop: located.crop,
       bytes,
       source: 'public',
@@ -244,6 +257,7 @@ export async function loadShareRecord(kind: ShareKind, id: string): Promise<Shar
     return {
       title: ogTitle(null),
       species: null,
+      credit: null,
       crop: null,
       bytes: fallback,
       source: 'default',

@@ -20,6 +20,8 @@ export interface GalleryImage {
   kind?: 'gallery' | 'pin';
   /** Logged-in owner or an admin. Not rendered as text. */
   ownerId?: string | null;
+  /** "Photo by …" for a pin that uses a public gallery photo. */
+  credit?: string | null;
   share?: { kind: 'pin' | 'gallery'; id: string };
 }
 
@@ -70,6 +72,9 @@ export default function GalleryGrid({ images, onImageClick, onAdjustCrop }: Gall
               )}
             </div>
           </button>
+          {img.credit && (
+            <p className="mt-1 font-serif text-xs text-text-mid dark:text-cream/70">{img.credit}</p>
+          )}
           {onAdjustCrop && img.id && (
             <button
               type="button"
