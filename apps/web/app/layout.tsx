@@ -4,7 +4,6 @@ import { ThemeProvider } from 'next-themes';
 import Nav from '@/components/shared/Nav';
 import Footer from '@/components/shared/Footer';
 import { ServiceWorkerRegistrar } from '@/components/shared/ServiceWorkerRegistrar';
-import { CloudflareWebAnalytics } from '@/components/shared/CloudflareWebAnalytics';
 import Providers from './providers';
 import './globals.css';
 
@@ -85,13 +84,6 @@ export default function RootLayout({
       <body className="font-serif bg-green-deep text-text-dark dark:text-cream antialiased">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           <ServiceWorkerRegistrar />
-          {/* Cookie-free visit counter. Renders nothing unless a token is set.
-              NEXT_PUBLIC_ is inlined at build time, which is the one that works here:
-              OpenNext renders pages at request time, where build-only env is absent.
-              CF_WEB_ANALYTICS_TOKEN works only as a runtime Worker var. */}
-          <CloudflareWebAnalytics
-            token={process.env.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN || process.env.CF_WEB_ANALYTICS_TOKEN}
-          />
           <Nav />
           <Providers>
             {children}

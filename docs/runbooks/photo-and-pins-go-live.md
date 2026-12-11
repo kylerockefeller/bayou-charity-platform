@@ -37,7 +37,7 @@ Staging triggers still enabled: `pins_crop_admin_only`, `gallery_crop_admin_only
 
 ## What changed since `main`
 
-Content and pages, not the pin lock-down: Bayou Charity wording, the resident guide (John MacMurray, redfish flats copy with no weight claim), the public privacy page, and a cookie-free Cloudflare Web Analytics beacon that renders nothing unless a build-time token is set. `/volunteer` is still not excluded from that beacon.
+Bayou Charity wording and the resident guide (John MacMurray, redfish flats copy with no weight claim) are already on main. This branch does not change the public privacy page, and it does not add a Cloudflare Web Analytics beacon.
 
 Staging-only public chat at `/almanac/ask` and `POST /api/ask`. Middleware and the route return 404 unless the `Host` header is exactly `bayou-charity-web-staging.bayoucharity.workers.dev` (`isExactStagingHost`). They do not read `x-forwarded-host`. Any `*.workers.dev` host, including the production worker, is noindex only (`isStagingHostname`). `bayoucharity.org` is not the guide-chat host.
 
@@ -74,7 +74,7 @@ Share, images, and EXIF.
 - `apps/web/lib/share/load.ts` and `apps/web/lib/share/public-image.ts`. Kept from production. A share image is an approved `gallery-public` object, or the bundled marsh photo. A pin share follows `source_submission_id` to that gallery row. It does not read `photo_url`, does not fetch `pin-photos`, and does not select latitude, longitude, or user id. A gallery share requires `status = approved`. `avatar_url` is ignored. The image request sends no service-role header. The URL is checked with `URL.origin` (exact origin, public gallery prefix only) and redirects are not followed. `cancel()` is not awaited. A missing or non-public photo still returns the marsh JPEG (HTTP 200), not the private bytes.
 - `apps/web/lib/share/light.ts` 29–36 and 50. Cloudflare Images pads the whole photo when there is no crop or zoom is 1 or below. Zoom above 1 covers to the saved crop. `stripJpegApp1` then drops every APP1 segment.
 - `apps/web/lib/uploads.ts` 56–79 and 89–93. Member uploads of JPEG, PNG, and WebP are redrawn to a JPEG, long edge 1600, quality 0.8, with EXIF orientation baked into the pixels and no EXIF left in the file. GIF is unchanged. If `createImageBitmap` is missing or throws, the original file is kept and then rejected above 25 MB.
-- `apps/web/next.config.mjs` 8–33. CSP is `Content-Security-Policy-Report-Only`, not enforced. It allows the Cloudflare analytics beacon, YouTube nocookie, and Zeffy. Lines 65–90: `next/image` may load public `gallery-public` and `avatars` on both Supabase hosts, plus Google and Facebook avatars. `pin-photos` is not a remote pattern, so the optimizer will not fetch a pin URL.
+- `apps/web/next.config.mjs`. CSP is `Content-Security-Policy-Report-Only`, not enforced. It allows YouTube nocookie and Zeffy. It does not allow a Cloudflare analytics beacon. `next/image` may load public `gallery-public` and `avatars` on both Supabase hosts, plus Google and Facebook avatars. `pin-photos` is not a remote pattern, so the optimizer will not fetch a pin URL.
 - `apps/web/lib/ask/rate-limit.ts` 1–16. The public guide chat limit is an in-memory map, 8 hits per 10 minutes per isolate. It is not a durable limit. The pin-from-gallery limit is the database function above.
 
 ## Migrations, in order
@@ -219,5 +219,5 @@ Leave `source_submission_id`, `source_member_id`, `protect_pin_source_columns()`
 - Host checks use the `Host` header only. They do not read `x-forwarded-host`. Noindex still treats any `*.workers.dev` host as staging, including `bayou-charity-web.bayoucharity.workers.dev`. `/almanac/ask` and `/api/ask` allow only `bayou-charity-web-staging.bayoucharity.workers.dev`.
 - `handle_new_user()` still hardcodes `ericgray928@gmail.com` and `kyle.rockefeller@bayoucharity.org` as admin on signup. That was not changed.
 - `XAI_API_KEY` stays off the production worker.
-- Cloudflare Web Analytics stays in the report-only policy, and `/volunteer` is still not excluded from the beacon.
+- No Cloudflare Web Analytics beacon is in this branch. The report-only CSP does not allow an analytics beacon host.
 - HSTS was not added. The CSP is report-only.
