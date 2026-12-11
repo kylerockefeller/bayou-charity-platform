@@ -51,9 +51,9 @@ export default function GalleryGrid({ images, onImageClick, onAdjustCrop }: Gall
             aria-label={`View full size: ${img.alt}`}
           >
             <div className="relative overflow-hidden rounded-lg">
-              {img.crop && img.frame ? (
+              {img.frame ? (
                 <div className="relative w-full" style={{ aspectRatio: img.frame }}>
-                  <CroppedPinPhoto src={img.src} alt={img.alt} crop={img.crop} />
+                  <CroppedPinPhoto src={img.src} alt={img.alt} crop={img.crop ?? null} />
                 </div>
               ) : (
                 <Image

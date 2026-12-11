@@ -1,4 +1,5 @@
 import { createClient } from '@bayou/supabase';
+import { signedPinPhotoUrl } from '@/lib/pin-photo';
 import { buildExampleDays, emptyDay } from './example-days';
 import { chicagoToday, dayKind, forecastWindow } from './dates';
 import type { BiteLevel, FishingConditions, FishingDay, FishingMetric, FishingSection, FishingSource, MemberDayPhoto } from './types';
@@ -106,7 +107,7 @@ export async function loadForecast(supabase: MemberClient): Promise<ForecastResu
 async function loadPhotos(supabase: MemberClient, start: string, end: string): Promise<MemberDayPhoto[]> {
   const { data, error } = await supabase
     .from('pins')
-    .select('id, photo_url, caption, species, catch_date, profiles(display_name)')
+    .select('id, photo_url, caption, species, catch_date, profiles!pins_user_id_fkey(display_name)')
     .eq('flagged', false)
     .not('photo_url', 'is', null)
     .gte('catch_date', start)
@@ -114,19 +115,21 @@ async function loadPhotos(supabase: MemberClient, start: string, end: string): P
 
   if (error || !data) return [];
 
-  return data.flatMap((row) => {
+  return Promise.all(data.flatMap(async (row) => {
     if (!row.photo_url || !row.catch_date) return [];
     const profile = row.profiles as { display_name: string | null } | { display_name: string | null }[] | null;
     const displayName = Array.isArray(profile) ? profile[0]?.display_name ?? null : profile?.display_name ?? null;
+    const photoUrl = await signedPinPhotoUrl(supabase, row.photo_url);
+    if (!photoUrl) return [];
     return [{
       id: row.id,
-      photoUrl: row.photo_url,
+      photoUrl,
       caption: row.caption,
       species: row.species,
       displayName,
       catchDate: row.catch_date,
     }];
-  });
+  })).then((groups) => groups.flat());
 }
 
 function toDay(row: DayRow, today: string): FishingDay {

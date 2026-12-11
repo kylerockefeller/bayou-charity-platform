@@ -1,4 +1,5 @@
-import { isMissingCropColumn, sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
+import { adminPostRejection } from '@/lib/admin-post';
+import { cropCallerStatus, cropConstraintMessage, isMissingCropColumn, sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,16 +9,19 @@ const PIN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // crop save reads the session from the request and writes with fetch.
 
 export async function POST(request: Request) {
-  let body: { pinId?: unknown; crop?: PinCrop };
+  const rejected = adminPostRejection(request);
+  if (rejected) return rejected;
+  let body: { pinId?: unknown; crop?: PinCrop; reset?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ ok: false, error: 'Could not read the crop.' });
   }
-  if (typeof body.pinId !== 'string' || !PIN_ID.test(body.pinId) || !body.crop) {
+  const reset = body.reset === true;
+  if (typeof body.pinId !== 'string' || !PIN_ID.test(body.pinId) || (!reset && !body.crop)) {
     return Response.json({ ok: false, error: 'Missing pin.' });
   }
-  const safe = sanitizeCrop(body.crop);
+  const safe = reset ? null : sanitizeCrop(body.crop as PinCrop);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -28,14 +32,14 @@ export async function POST(request: Request) {
 
   try {
     const accessToken = accessTokenFromCookie(request.headers.get('cookie'));
-    if (!accessToken) return Response.json({ ok: false, error: 'You must be signed in.' });
+    if (!accessToken) return Response.json({ ok: false, error: 'You must be signed in.' }, { status: 401 });
 
     const userResponse = await globalThis.fetch(`${url}/auth/v1/user`, {
       headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}` },
     });
     const user = await userResponse.json().catch(() => null);
     const userId = user && typeof user === 'object' && 'id' in user ? String(user.id) : '';
-    if (!userResponse.ok || !userId) return Response.json({ ok: false, error: 'You must be signed in.' });
+    if (!userResponse.ok || !userId) return Response.json({ ok: false, error: 'You must be signed in.' }, { status: 401 });
 
     const profileResponse = await globalThis.fetch(
       `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=role`,
@@ -43,8 +47,9 @@ export async function POST(request: Request) {
     );
     const profiles = await profileResponse.json().catch(() => null);
     const role = Array.isArray(profiles) ? profiles[0]?.role : null;
-    if (role !== 'admin') {
-      return Response.json({ ok: false, error: 'Only an admin can adjust a pin photo crop.' });
+    const denied = cropCallerStatus(true, typeof role === 'string' ? role : null);
+    if (denied) {
+      return Response.json({ ok: false, error: 'Only an admin can adjust a pin photo crop.' }, { status: denied });
     }
 
     const updateResponse = await globalThis.fetch(
@@ -57,11 +62,9 @@ export async function POST(request: Request) {
           'Content-Type': 'application/json',
           Prefer: 'return=representation',
         },
-        body: JSON.stringify({
-          photo_crop_x: safe.x,
-          photo_crop_y: safe.y,
-          photo_crop_zoom: safe.zoom,
-        }),
+        body: JSON.stringify(safe
+          ? { photo_crop_x: safe.x, photo_crop_y: safe.y, photo_crop_zoom: safe.zoom }
+          : { photo_crop_x: null, photo_crop_y: null, photo_crop_zoom: null }),
       },
     );
     const updated = await updateResponse.json().catch(() => null);
@@ -72,6 +75,8 @@ export async function POST(request: Request) {
       const code = updated && typeof updated === 'object' && 'code' in updated
         ? String((updated as { code?: unknown }).code ?? '')
         : '';
+      const constraint = cropConstraintMessage({ message, code });
+      if (constraint) return Response.json({ ok: false, error: constraint });
       if (isMissingCropColumn({ message, code })) {
         return Response.json({ ok: false, error: 'Crop columns are not in the database yet. Apply the pin photo crop migration first.' });
       }

@@ -6,7 +6,7 @@ import { loadShareMeta, type ShareKind } from '@/lib/share/load';
 
 async function origin(): Promise<string> {
   const headerList = await headers();
-  const host = headerList.get('x-forwarded-host') ?? headerList.get('host') ?? 'bayou-charity-web-staging.bayoucharity.workers.dev';
+  const host = headerList.get('host') ?? 'bayoucharity.org';
   const proto = headerList.get('x-forwarded-proto') ?? 'https';
   return `${proto}://${host}`;
 }

@@ -10,6 +10,7 @@ import { GALLERY_PHOTO_ASPECT, copyPendingToPublic, galleryPhotoUrl, gallerySign
 import { saveGalleryCrop } from '@/lib/save-gallery-crop';
 import { PhotoShare } from '@/components/share/PhotoShare';
 import type { PinCrop } from '@/lib/pin-crop';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 type GalleryEvent = Database['public']['Tables']['gallery_events']['Row'];
 type GallerySubmission = {
@@ -30,6 +31,7 @@ const PAGE_SIZE = 24;
 type StatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
 
 export function AdminGalleryManager() {
+  const canCrop = useCanCrop();
   const supabase = useMemo(() => createClient(), []);
 
   const [events, setEvents] = useState<GalleryEvent[]>([]);
@@ -277,13 +279,15 @@ export function AdminGalleryManager() {
 
               {/* Reassign dropdown — always visible */}
               <div className="p-2 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => { void openCrop(photo); }}
-                  className="font-serif text-sm text-amber"
-                >
-                  Adjust crop
-                </button>
+                {canCrop && (
+                  <button
+                    type="button"
+                    onClick={() => { void openCrop(photo); }}
+                    className="font-serif text-sm text-amber"
+                  >
+                    Adjust crop
+                  </button>
+                )}
                 <PhotoShare kind="gallery" id={photo.id} />
                 <select
                   value={photo.event_id ?? ''}
@@ -330,7 +334,7 @@ export function AdminGalleryManager() {
           {toast}
         </div>
       )}
-      {cropPhoto && (
+      {canCrop && cropPhoto && (
         <PinCropEditor
           pin={{
             id: cropPhoto.photo.id,
@@ -366,6 +370,6 @@ function photoCrop(photo: GallerySubmission): PinCrop | null {
   };
 }
 
-function cropFields(crop: PinCrop) {
-  return { photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom };
+function cropFields(crop: PinCrop | null) {
+  return { photo_crop_x: crop?.x ?? null, photo_crop_y: crop?.y ?? null, photo_crop_zoom: crop?.zoom ?? null };
 }

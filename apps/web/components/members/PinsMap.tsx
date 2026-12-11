@@ -7,18 +7,21 @@ import { createClient } from '@bayou/supabase';
 import type { Database } from '@bayou/supabase/types';
 import { colors } from '@bayou/ui/tokens';
 import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
-import { optimizedImageSrc } from '@/lib/images';
-import { normalizePinCrop, placePinImage } from '@/lib/pin-crop';
+import { displayCrop, placePinImage } from '@/lib/pin-crop';
 import { PinCropEditor } from '@/components/members/PinCropEditor';
-import { removePinPhotoByUrl, removeUploadedPinPhoto, uploadPinPhoto } from '@/lib/pin-photo';
+import { removePinPhotoByUrl, removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { PhotoShare } from '@/components/share/PhotoShare';
+import { useCanCrop } from '@/lib/use-can-crop';
 
 interface LeafletDivElement extends HTMLDivElement {
   _leaflet_id?: number;
 }
 
 type Pin = Database['public']['Tables']['pins']['Row'] & {
+  source_submission_id?: string | null;
+  source_member_id?: string | null;
   profiles: { display_name: string | null; avatar_url: string | null } | null;
+  source_member?: { display_name: string | null } | null;
 };
 
 type Season = 'All' | 'Spring' | 'Summer' | 'Fall' | 'Winter';
@@ -50,6 +53,7 @@ const SEASON_MONTHS: Record<Season, number[]> = {
 };
 
 export function PinsMap({ userId, role }: PinsMapProps) {
+  const canCrop = useCanCrop();
   const mapRef = useRef<LeafletDivElement>(null);
   const pinsGroupRef = useRef<LayerGroup | null>(null);
   const pendingGroupRef = useRef<LayerGroup | null>(null);
@@ -70,6 +74,8 @@ export function PinsMap({ userId, role }: PinsMapProps) {
   const [submitting, setSubmitting] = useState(false);
   const [clickedLatLng, setClickedLatLng] = useState<{ lat: number; lng: number } | null>(null);
   const [pinPhoto, setPinPhoto] = useState<File | null>(null);
+  const [galleryPicks, setGalleryPicks] = useState<Array<{ id: string; label: string }>>([]);
+  const [galleryPickId, setGalleryPickId] = useState('');
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
@@ -85,7 +91,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
   const loadPins = useCallback(async () => {
     let query = supabase
       .from('pins')
-      .select('*, profiles(display_name, avatar_url)')
+      .select('*, profiles!pins_user_id_fkey(display_name, avatar_url), source_member:profiles!pins_source_member_id_fkey(display_name)')
       .order('created_at', { ascending: false });
 
     if (season !== 'All') {
@@ -105,7 +111,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
     }
 
     const { data } = await query;
-    if (data) setPins(data as Pin[]);
+    if (data) setPins(await withSignedPinPhotos(supabase, data as Pin[]));
   }, [season, year, supabase]);
 
   useEffect(() => {
@@ -320,14 +326,21 @@ export function PinsMap({ userId, role }: PinsMapProps) {
           try {
             const url = new URL(pin.photo_url);
             if (url.protocol === 'https:') {
-              const crop = normalizePinCrop(pin);
               const frame = document.createElement('div');
               frame.style.cssText = 'position:relative;width:100%;aspect-ratio:2/1;overflow:hidden;border-radius:8px;margin-bottom:6px;';
               const img = document.createElement('img');
               img.alt = pin.caption ?? 'Catch photo';
-              const place = () => placePinImage(img, frame, crop);
+              const place = () => {
+                const rect = frame.getBoundingClientRect();
+                const crop = displayCrop(
+                  pin,
+                  { width: rect.width || 320, height: rect.height || 160 },
+                  { width: img.naturalWidth || 1, height: img.naturalHeight || 1 },
+                );
+                placePinImage(img, frame, crop);
+              };
               img.addEventListener('load', place);
-              img.src = optimizedImageSrc(pin.photo_url, 640);
+              img.src = pin.photo_url;
               if (img.complete) place();
               frame.appendChild(img);
               popupEl.appendChild(frame);
@@ -339,6 +352,14 @@ export function PinsMap({ userId, role }: PinsMapProps) {
         caption.textContent = pin.caption ?? '';
         caption.style.fontFamily = 'serif';
         popupEl.appendChild(caption);
+
+        if (pin.source_member?.display_name) {
+          popupEl.appendChild(document.createElement('br'));
+          const credit = document.createElement('span');
+          credit.textContent = `Photo by ${pin.source_member.display_name}`;
+          credit.style.cssText = 'font-family:serif;font-size:12px';
+          popupEl.appendChild(credit);
+        }
 
         if (pin.location_name) {
           popupEl.appendChild(document.createElement('br'));
@@ -365,7 +386,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
           popupEl.appendChild(shareBtn);
         }
 
-        if (role === 'admin' && pin.photo_url) {
+        if (canCrop && pin.photo_url) {
           popupEl.appendChild(document.createElement('br'));
           const cropBtn = document.createElement('button');
           cropBtn.textContent = 'Adjust crop';
@@ -379,15 +400,79 @@ export function PinsMap({ userId, role }: PinsMapProps) {
         if (pin.photo_url) marker.on('popupopen', () => {
           const photo = popupEl.querySelector('img');
           const photoFrame = photo?.parentElement;
-          if (photo && photoFrame) placePinImage(photo, photoFrame, normalizePinCrop(pin));
+          if (photo && photoFrame) {
+            const rect = photoFrame.getBoundingClientRect();
+            placePinImage(photo as HTMLImageElement, photoFrame, displayCrop(
+              pin,
+              { width: rect.width || 320, height: rect.height || 160 },
+              { width: (photo as HTMLImageElement).naturalWidth || 1, height: (photo as HTMLImageElement).naturalHeight || 1 },
+            ));
+          }
         });
         pinsGroup.addLayer(marker);
       });
     });
-  }, [mapInstance, pins, role, userId]);
+  }, [mapInstance, pins, role, userId, canCrop]);
+
+  useEffect(() => {
+    if (role !== 'admin' || !showDropForm) return;
+    let cancelled = false;
+    void supabase
+      .from('gallery_submissions')
+      .select('id, caption, profiles!gallery_submissions_member_id_fkey(display_name)')
+      .eq('status', 'approved')
+      .order('submitted_at', { ascending: false })
+      .limit(40)
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        setGalleryPicks(data.map((row) => {
+          const profile = row.profiles as { display_name: string | null } | { display_name: string | null }[] | null;
+          const name = Array.isArray(profile) ? profile[0]?.display_name : profile?.display_name;
+          const caption = row.caption?.trim();
+          const label = [name || 'Member', caption].filter(Boolean).join(' — ');
+          return { id: row.id, label };
+        }));
+      });
+    return () => { cancelled = true; };
+  }, [role, showDropForm, supabase]);
 
   async function handleDropPin() {
     if (!clickedLatLng || !newPin.caption.trim()) return;
+    const today = new Date().toISOString().slice(0, 10);
+    if (newPin.catch_date > today) {
+      alert('Catch date cannot be in the future.');
+      return;
+    }
+    if (role === 'admin' && galleryPickId) {
+      setSubmitting(true);
+      const response = await fetch('/api/admin/pin-from-gallery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          submissionId: galleryPickId,
+          lat: clickedLatLng.lat,
+          lng: clickedLatLng.lng,
+          caption: newPin.caption.trim(),
+          species: newPin.species.trim() || null,
+          locationName: newPin.location_name.trim() || null,
+          catchDate: newPin.catch_date || today,
+        }),
+      });
+      const body = await response.json().catch(() => null) as { error?: string } | null;
+      if (!response.ok) {
+        setSubmitting(false);
+        alert(body?.error || 'Could not pin that gallery photo.');
+        return;
+      }
+      setShowDropForm(false);
+      setNewPin({ caption: '', location_name: '', species: '', catch_date: new Date().toISOString().slice(0, 10) });
+      setClickedLatLng(null);
+      setPinPhoto(null);
+      setGalleryPickId('');
+      await loadPins();
+      setSubmitting(false);
+      return;
+    }
     if (!pinPhoto) {
       alert('Photo required — Please select a photo to post.');
       return;
@@ -398,11 +483,6 @@ export function PinsMap({ userId, role }: PinsMapProps) {
       return;
     }
     const photo = preparedPhoto.file;
-    const today = new Date().toISOString().slice(0, 10);
-    if (newPin.catch_date > today) {
-      alert('Catch date cannot be in the future.');
-      return;
-    }
     setSubmitting(true);
     const uploaded = await uploadPinPhoto(supabase, userId, photo);
     if ('error' in uploaded) {
@@ -418,7 +498,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
       catch_date: newPin.catch_date || today,
       lat: clickedLatLng.lat,
       lng: clickedLatLng.lng,
-      photo_url: uploaded.publicUrl,
+      photo_url: uploaded.path,
       flagged: false,
     });
     if (error) {
@@ -713,8 +793,23 @@ export function PinsMap({ userId, role }: PinsMapProps) {
               rows={2}
               className="w-full bg-cream dark:bg-green-deep/60 rounded-xl px-4 py-2.5 font-serif text-text-dark dark:text-cream text-sm resize-none focus:outline-none focus:ring-2 focus:ring-amber/40"
             />
+            {role === 'admin' && (
+              <div>
+                <label className="block text-xs font-semibold text-text-mid dark:text-cream/60 mb-1">Approved gallery photo</label>
+                <select
+                  value={galleryPickId}
+                  onChange={(e) => setGalleryPickId(e.target.value)}
+                  className="w-full bg-cream dark:bg-green-deep/60 rounded-xl px-4 py-2.5 font-serif text-text-dark dark:text-cream text-sm focus:outline-none focus:ring-2 focus:ring-amber/40"
+                >
+                  <option value="">Upload my own photo</option>
+                  {galleryPicks.map((pick) => (
+                    <option key={pick.id} value={pick.id}>{pick.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div>
-              <label className="block text-xs font-semibold text-text-mid dark:text-cream/60 mb-1">Photo <span className="text-amber">*</span></label>
+              <label className="block text-xs font-semibold text-text-mid dark:text-cream/60 mb-1">Photo {galleryPickId ? '' : <span className="text-amber">*</span>}</label>
               <input
                 type="file"
                 accept={ACCEPTED_IMAGE_ACCEPT}
@@ -740,7 +835,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
             <div className="flex gap-2">
               <button
                 onClick={handleDropPin}
-                disabled={submitting || !newPin.caption.trim() || !pinPhoto}
+                disabled={submitting || !newPin.caption.trim() || (!pinPhoto && !galleryPickId)}
                 className="px-5 py-2 bg-amber hover:bg-amber/90 text-white font-serif text-sm rounded-full transition-all hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? 'Saving…' : 'Post Pin'}
@@ -763,7 +858,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
           </button>
         </div>
       )}
-      {cropPinId && (() => {
+      {canCrop && cropPinId && (() => {
         const pin = pins.find((item) => item.id === cropPinId && item.photo_url);
         if (!pin?.photo_url) return null;
         return (
@@ -779,7 +874,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
             onClose={() => setCropPinId(null)}
             onSaved={(crop) => {
               setPins((current) => current.map((item) => item.id === pin.id
-                ? { ...item, photo_crop_x: crop.x, photo_crop_y: crop.y, photo_crop_zoom: crop.zoom }
+                ? { ...item, photo_crop_x: crop?.x ?? null, photo_crop_y: crop?.y ?? null, photo_crop_zoom: crop?.zoom ?? null }
                 : item));
               setCropPinId(null);
             }}

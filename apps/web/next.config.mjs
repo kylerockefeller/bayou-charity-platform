@@ -59,31 +59,18 @@ const nextConfig = {
     // Drop the default 3840 width so full-bleed backgrounds are not requested
     // at 3840px. 2048 covers a retina laptop.
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
+    // Pin photos are not listed. /_next/image must not fetch pin-photos, including
+    // an old public URL that the storage CDN still has cached. Members load a
+    // signed URL directly. Gallery and avatar public objects stay allowed.
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'osiramhnynhwmlfyuqcp.supabase.co',
-        port: '',
-        pathname: '/storage/v1/object/public/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'osiramhnynhwmlfyuqcp.supabase.co',
-        port: '',
-        pathname: '/storage/v1/object/sign/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'sycwrikoirwwqnqtznru.supabase.co',
-        port: '',
-        pathname: '/storage/v1/object/public/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'sycwrikoirwwqnqtznru.supabase.co',
-        port: '',
-        pathname: '/storage/v1/object/sign/**',
-      },
+      ...['osiramhnynhwmlfyuqcp.supabase.co', 'sycwrikoirwwqnqtznru.supabase.co'].flatMap((hostname) =>
+        ['gallery-public', 'avatars'].map((bucket) => ({
+          protocol: 'https',
+          hostname,
+          port: '',
+          pathname: `/storage/v1/object/public/${bucket}/**`,
+        })),
+      ),
       {
         protocol: 'https',
         hostname: 'lh3.googleusercontent.com',
@@ -104,10 +91,6 @@ const nextConfig = {
   },
   transpilePackages: ['@bayou/ui', '@bayou/supabase'],
   outputFileTracingIncludes: {
-    '/api/share-image': [
-      './lib/share/fonts/**/*',
-      './public/brand/bayou-charity-logo-light-text.png',
-    ],
     '/api/preview/forecast-card': [
       './lib/share/fonts/**/*',
       './public/brand/bayou-charity-logo-light-text.png',
