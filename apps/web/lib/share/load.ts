@@ -1,3 +1,4 @@
+import { pinPhotoCredit } from '@/lib/photo-credit';
 import { ID_PATTERN, ogTitle, publicSpecies } from './copy';
 import { sanitizeCrop, type PinCrop } from '@/lib/pin-crop';
 
@@ -6,6 +7,7 @@ export type ShareKind = 'pin' | 'gallery' | 'avatar';
 export type ShareMeta = {
   title: string;
   species: string | null;
+  credit: string | null;
 };
 
 export type ShareRecord = ShareMeta & {
@@ -92,14 +94,19 @@ function pinStoragePath(photoUrl: string): string | null {
   }
 }
 
+const PIN_CREDIT_COLUMNS = 'source_submission_id,source_member:profiles!pins_source_member_id_fkey(display_name)';
+
 async function pinRow(env: SupabaseEnv, id: string): Promise<Record<string, unknown> | null> {
   const withCrop = await rest(
     env,
-    `pins?id=eq.${id}&select=species,photo_url,photo_crop_x,photo_crop_y,photo_crop_zoom,profiles!pins_user_id_fkey(display_name)`,
+    `pins?id=eq.${id}&select=species,photo_url,photo_crop_x,photo_crop_y,photo_crop_zoom,profiles!pins_user_id_fkey(display_name),${PIN_CREDIT_COLUMNS}`,
   );
   const cropped = firstRow(withCrop);
   if (cropped) return cropped;
-  const plain = await rest(env, `pins?id=eq.${id}&select=species,photo_url,profiles!pins_user_id_fkey(display_name)`);
+  const plain = await rest(
+    env,
+    `pins?id=eq.${id}&select=species,photo_url,profiles!pins_user_id_fkey(display_name),${PIN_CREDIT_COLUMNS}`,
+  );
   return firstRow(plain);
 }
 
@@ -120,9 +127,18 @@ async function galleryRow(env: SupabaseEnv, id: string): Promise<Record<string, 
 type Located = {
   title: string;
   species: string | null;
+  credit: string | null;
   crop: PinCrop | null;
   fetchBytes: () => Promise<Uint8Array | null>;
 };
+
+function pinCredit(row: Record<string, unknown>): string | null {
+  const sourceId = row.source_submission_id;
+  return pinPhotoCredit({
+    source_submission_id: typeof sourceId === 'string' ? sourceId : null,
+    source_member: row.source_member,
+  });
+}
 
 async function locate(kind: ShareKind, id: string): Promise<Located | null> {
   if (!ID_PATTERN.test(id)) return null;
@@ -137,6 +153,7 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
     return {
       title: ogTitle(displayName(row)),
       species: publicSpecies(typeof row.species === 'string' ? row.species : null),
+      credit: pinCredit(row),
       crop: cropFrom(row),
       fetchBytes: () => download(supabase, storageUrl(supabase, 'pin-photos', storagePath)),
     };
@@ -150,6 +167,7 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
     return {
       title: ogTitle(displayName(row)),
       species: null,
+      credit: null,
       crop: cropFrom(row),
       fetchBytes: () => download(supabase, target),
     };
@@ -161,6 +179,7 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
   return {
     title: ogTitle(typeof profile.display_name === 'string' ? profile.display_name : null),
     species: null,
+    credit: null,
     crop: null,
     fetchBytes: () => download(supabase, avatarUrl),
   };
@@ -169,7 +188,7 @@ async function locate(kind: ShareKind, id: string): Promise<Located | null> {
 export async function loadShareMeta(kind: ShareKind, id: string): Promise<ShareMeta | null> {
   const located = await locate(kind, id);
   if (!located) return null;
-  return { title: located.title, species: located.species };
+  return { title: located.title, species: located.species, credit: located.credit };
 }
 
 export async function loadShareRecord(kind: ShareKind, id: string): Promise<ShareRecord | null> {
@@ -177,5 +196,5 @@ export async function loadShareRecord(kind: ShareKind, id: string): Promise<Shar
   if (!located) return null;
   const bytes = await located.fetchBytes();
   if (!bytes) return null;
-  return { title: located.title, species: located.species, crop: located.crop, bytes };
+  return { title: located.title, species: located.species, credit: located.credit, crop: located.crop, bytes };
 }

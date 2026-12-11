@@ -46,6 +46,9 @@ export async function ShareLanding({ kind, id }: { kind: ShareKind; id: string }
       {record.species && (
         <p className="mt-4 font-display text-2xl text-green-deep dark:text-cream">{record.species}</p>
       )}
+      {record.credit && (
+        <p className="mt-2 font-serif text-sm text-text-dark dark:text-cream/80">{record.credit}</p>
+      )}
       <p className="mt-3 font-serif text-sm leading-relaxed text-text-mid dark:text-cream/70">
         {OG_DESCRIPTION}
       </p>
