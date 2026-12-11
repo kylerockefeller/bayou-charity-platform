@@ -1,4 +1,5 @@
 import { createClient } from '@bayou/supabase';
+import { PIN_SOURCE_EMBED, pinPhotoCredit } from '@/lib/photo-credit';
 import { signedPinPhotoUrl } from '@/lib/pin-photo';
 import { buildExampleDays, emptyDay } from './example-days';
 import { chicagoToday, dayKind, forecastWindow } from './dates';
@@ -107,7 +108,7 @@ export async function loadForecast(supabase: MemberClient): Promise<ForecastResu
 async function loadPhotos(supabase: MemberClient, start: string, end: string): Promise<MemberDayPhoto[]> {
   const { data, error } = await supabase
     .from('pins')
-    .select('id, photo_url, caption, species, catch_date, profiles!pins_user_id_fkey(display_name)')
+    .select(`id, photo_url, caption, species, catch_date, profiles!pins_user_id_fkey(display_name), ${PIN_SOURCE_EMBED}`)
     .eq('flagged', false)
     .not('photo_url', 'is', null)
     .gte('catch_date', start)
@@ -128,6 +129,7 @@ async function loadPhotos(supabase: MemberClient, start: string, end: string): P
       species: row.species,
       displayName,
       catchDate: row.catch_date,
+      photoCredit: pinPhotoCredit(row),
     }];
   })).then((groups) => groups.flat());
 }

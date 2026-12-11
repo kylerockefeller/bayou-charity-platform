@@ -9,6 +9,7 @@ import { colors } from '@bayou/ui/tokens';
 import { ACCEPTED_IMAGE_ACCEPT, prepareUploadFile } from '@/lib/uploads';
 import { displayCrop, placePinImage } from '@/lib/pin-crop';
 import { PinCropEditor } from '@/components/members/PinCropEditor';
+import { PIN_SOURCE_MEMBER_EMBED, photoCreditLine, pinPhotoCredit, publicMemberName } from '@/lib/photo-credit';
 import { removePinPhotoByUrl, removeUploadedPinPhoto, uploadPinPhoto, withSignedPinPhotos } from '@/lib/pin-photo';
 import { PhotoShare } from '@/components/share/PhotoShare';
 import { useCanCrop } from '@/lib/use-can-crop';
@@ -74,7 +75,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
   const [submitting, setSubmitting] = useState(false);
   const [clickedLatLng, setClickedLatLng] = useState<{ lat: number; lng: number } | null>(null);
   const [pinPhoto, setPinPhoto] = useState<File | null>(null);
-  const [galleryPicks, setGalleryPicks] = useState<Array<{ id: string; label: string }>>([]);
+  const [galleryPicks, setGalleryPicks] = useState<Array<{ id: string; label: string; displayName: string | null }>>([]);
   const [galleryPickId, setGalleryPickId] = useState('');
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,7 +92,7 @@ export function PinsMap({ userId, role }: PinsMapProps) {
   const loadPins = useCallback(async () => {
     let query = supabase
       .from('pins')
-      .select('*, profiles!pins_user_id_fkey(display_name, avatar_url), source_member:profiles!pins_source_member_id_fkey(display_name)')
+      .select(`*, profiles!pins_user_id_fkey(display_name, avatar_url), ${PIN_SOURCE_MEMBER_EMBED}`)
       .order('created_at', { ascending: false });
 
     if (season !== 'All') {
@@ -353,10 +354,11 @@ export function PinsMap({ userId, role }: PinsMapProps) {
         caption.style.fontFamily = 'serif';
         popupEl.appendChild(caption);
 
-        if (pin.source_member?.display_name) {
+        const creditText = pinPhotoCredit(pin);
+        if (creditText) {
           popupEl.appendChild(document.createElement('br'));
           const credit = document.createElement('span');
-          credit.textContent = `Photo by ${pin.source_member.display_name}`;
+          credit.textContent = creditText;
           credit.style.cssText = 'font-family:serif;font-size:12px';
           popupEl.appendChild(credit);
         }
@@ -427,10 +429,10 @@ export function PinsMap({ userId, role }: PinsMapProps) {
         if (cancelled || !data) return;
         setGalleryPicks(data.map((row) => {
           const profile = row.profiles as { display_name: string | null } | { display_name: string | null }[] | null;
-          const name = Array.isArray(profile) ? profile[0]?.display_name : profile?.display_name;
+          const raw = Array.isArray(profile) ? profile[0]?.display_name : profile?.display_name;
           const caption = row.caption?.trim();
-          const label = [name || 'Member', caption].filter(Boolean).join(' — ');
-          return { id: row.id, label };
+          const label = [publicMemberName(raw), caption].filter(Boolean).join(' — ');
+          return { id: row.id, label, displayName: typeof raw === 'string' ? raw : null };
         }));
       });
     return () => { cancelled = true; };
@@ -795,8 +797,9 @@ export function PinsMap({ userId, role }: PinsMapProps) {
             />
             {role === 'admin' && (
               <div>
-                <label className="block text-xs font-semibold text-text-mid dark:text-cream/60 mb-1">Approved gallery photo</label>
+                <label className="block text-xs font-semibold text-text-mid dark:text-cream/60 mb-1" htmlFor="public-gallery-photo">Public gallery photo</label>
                 <select
+                  id="public-gallery-photo"
                   value={galleryPickId}
                   onChange={(e) => setGalleryPickId(e.target.value)}
                   className="w-full bg-cream dark:bg-green-deep/60 rounded-xl px-4 py-2.5 font-serif text-text-dark dark:text-cream text-sm focus:outline-none focus:ring-2 focus:ring-amber/40"
@@ -806,6 +809,11 @@ export function PinsMap({ userId, role }: PinsMapProps) {
                     <option key={pick.id} value={pick.id}>{pick.label}</option>
                   ))}
                 </select>
+                {galleryPickId && (
+                  <p className="mt-1 font-serif text-xs text-text-mid dark:text-cream/60">
+                    {photoCreditLine(galleryPicks.find((pick) => pick.id === galleryPickId)?.displayName)}
+                  </p>
+                )}
               </div>
             )}
             <div>

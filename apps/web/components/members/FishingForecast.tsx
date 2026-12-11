@@ -276,6 +276,9 @@ function DayDetail({
                     {photo.species ? ` · ${photo.species}` : ''}
                     {photo.caption ? ` — ${photo.caption}` : ''}
                   </p>
+                  {photo.photoCredit && (
+                    <p className="font-serif text-xs text-text-mid dark:text-cream/70 px-2 pb-2">{photo.photoCredit}</p>
+                  )}
                 </li>
               ))}
             </ul>

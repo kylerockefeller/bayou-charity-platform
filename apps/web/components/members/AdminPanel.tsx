@@ -5,7 +5,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { createClient } from '@bayou/supabase';
 import type { Database } from '@bayou/supabase/types';
+import { PhotoByline } from '@/components/members/PhotoByline';
 import { PhotoShare } from '@/components/share/PhotoShare';
+import { PIN_SOURCE_EMBED, pinPhotoCredit } from '@/lib/photo-credit';
 import { withSignedPinPhotos } from '@/lib/pin-photo';
 
 type Profile = Database['public']['Tables']['profiles']['Row'];
@@ -24,6 +26,8 @@ type FlaggedPin = {
   species: string | null;
   location_name: string | null;
   created_at: string;
+  source_submission_id?: string | null;
+  source_member?: { display_name: string | null } | { display_name: string | null }[] | null;
   profiles: { display_name: string | null } | null;
 };
 
@@ -105,7 +109,7 @@ export function AdminPanel({ adminId }: AdminPanelProps) {
     setFlaggedLoading(true);
     const { data } = await supabase
       .from('pins')
-      .select('id, user_id, caption, photo_url, species, location_name, created_at, profiles!pins_user_id_fkey(display_name)')
+      .select(`id, user_id, caption, photo_url, species, location_name, created_at, profiles!pins_user_id_fkey(display_name), ${PIN_SOURCE_EMBED}`)
       .eq('flagged', true)
       .is('archived_at', null)
       .order('created_at', { ascending: false });
@@ -484,6 +488,7 @@ export function AdminPanel({ adminId }: AdminPanelProps) {
                     {pin.caption && (
                       <p className="font-serif text-xs text-text-mid dark:text-cream/60 truncate">{pin.caption}</p>
                     )}
+                    {pin.photo_url && <PhotoByline credit={pinPhotoCredit(pin)} />}
                     <p className="font-serif text-xs text-text-mid dark:text-cream/40">
                       {new Date(pin.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                       {pin.location_name ? ` · ${pin.location_name}` : ''}

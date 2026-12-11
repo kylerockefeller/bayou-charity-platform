@@ -100,6 +100,9 @@ export default function Lightbox({ images, currentIndex, onClose, onPrev, onNext
             <p className="mt-2 text-center text-cream/80 font-serif text-sm dark:text-cream/70">
               {image.caption ?? image.alt}
             </p>
+            {image.credit && (
+              <p className="mt-1 text-center text-cream/80 font-serif text-sm">{image.credit}</p>
+            )}
           </motion.div>
 
           {/* Close */}

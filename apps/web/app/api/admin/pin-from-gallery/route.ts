@@ -1,10 +1,11 @@
 import { isRealDate } from '@/lib/jpeg-metadata';
+import { MAX_GALLERY_PIN_BYTES, acceptedPublicImage, publicGalleryAttachment } from '@/lib/pin-gallery';
 import { lightShareJpeg } from '@/lib/share/light';
+import { publicGalleryObjectUrl } from '@/lib/share/public-image';
 
 export const dynamic = 'force-dynamic';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_BYTES = 8_000_000;
 
 type Body = {
   submissionId?: unknown;
@@ -85,7 +86,8 @@ export async function POST(request: Request) {
     }
 
     const guard = await rpc(url, serviceKey, 'pin_source_guard_ready', {});
-    if (guard !== true) {
+    const publicGuard = await rpc(url, serviceKey, 'pin_public_gallery_guard_ready', {});
+    if (guard !== true || publicGuard !== true) {
       return Response.json({ error: 'Pin credit protection is not ready.' }, { status: 503 });
     }
 
@@ -95,17 +97,10 @@ export async function POST(request: Request) {
     );
     const submissions = await submissionResponse.json().catch(() => null);
     const submission = Array.isArray(submissions) ? submissions[0] : null;
-    const storagePath = typeof submission?.storage_path === 'string' ? submission.storage_path : '';
-    const memberId = typeof submission?.member_id === 'string' ? submission.member_id : null;
-    if (
-      !submissionResponse.ok
-      || submission?.status !== 'approved'
-      || !storagePath
-      || storagePath.includes('..')
-      || storagePath.startsWith('/')
-      || storagePath.includes('://')
-    ) {
-      return Response.json({ error: 'That gallery photo is not approved.' }, { status: 400 });
+    const attachment = submissionResponse.ok ? publicGalleryAttachment(submission) : null;
+    const sourceUrl = attachment ? publicGalleryObjectUrl(url, attachment.storagePath) : null;
+    if (!attachment || !sourceUrl) {
+      return Response.json({ error: 'That gallery photo is not in the public gallery.' }, { status: 400 });
     }
 
     const allowed = await rpc(url, serviceKey, 'consume_pin_gallery_attempt', { actor: adminId });
@@ -113,14 +108,21 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Too many gallery pins. Try again in a few minutes.' }, { status: 429 });
     }
 
-    const source = await fetch(`${url}/storage/v1/object/gallery-public/${encodePath(storagePath)}`, {
-      headers: serviceHeaders(serviceKey),
-    });
-    if (!source.ok) {
+    const source = await fetch(sourceUrl, { redirect: 'manual', headers: { Accept: 'image/*' } });
+    const declared = Number(source.headers.get('content-length'));
+    if (
+      source.status !== 200
+      || (Number.isFinite(declared) && (declared <= 0 || declared > MAX_GALLERY_PIN_BYTES))
+    ) {
+      void source.body?.cancel().catch(() => undefined);
       return Response.json({ error: 'That photo is not in the public gallery.' }, { status: 400 });
     }
     const bytes = new Uint8Array(await source.arrayBuffer());
-    if (bytes.byteLength === 0 || bytes.byteLength > MAX_BYTES) {
+    if (!acceptedPublicImage({
+      status: source.status,
+      contentType: source.headers.get('content-type'),
+      byteLength: bytes.byteLength,
+    })) {
       return Response.json({ error: 'That gallery photo cannot be copied.' }, { status: 400 });
     }
     const cleaned = await lightShareJpeg(bytes, 'square');
@@ -162,11 +164,13 @@ export async function POST(request: Request) {
         photo_url: destPath,
         flagged: false,
         source_submission_id: submissionId,
-        source_member_id: memberId,
+        source_member_id: attachment.memberId,
       }),
     });
     const pins = await pinResponse.json().catch(() => null);
-    pinId = Array.isArray(pins) && typeof pins[0]?.id === 'string' ? pins[0].id : '';
+    const saved = Array.isArray(pins) ? pins[0] : null;
+    pinId = typeof saved?.id === 'string' ? saved.id : '';
+    const creditedMember = typeof saved?.source_member_id === 'string' ? saved.source_member_id : attachment.memberId;
     if (!pinResponse.ok || !UUID.test(pinId)) {
       await removeObject(url, serviceKey, destPath);
       copiedPath = null;
@@ -184,7 +188,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         admin_id: adminId,
         source_submission_id: submissionId,
-        source_member_id: memberId,
+        source_member_id: creditedMember,
         pin_id: pinId,
       }),
     });
