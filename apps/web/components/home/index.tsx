@@ -8,6 +8,8 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import type { BayouVideo } from '@/lib/youtube/feed'
+import LatestFromTheBayou from './LatestFromTheBayou'
 
 // ─── Scroll-triggered fade-up (IntersectionObserver) ─────────────────────────
 
@@ -432,10 +434,11 @@ function WhoWeAre() {
 
 // ─── Root export ──────────────────────────────────────────────────────────────
 
-export default function Home() {
+export default function Home({ videos }: { videos: BayouVideo[] | null }) {
   return (
     <>
       <Hero />
+      <LatestFromTheBayou videos={videos} />
       <WhyWeExist />
       <ServicesGrid />
       <InnisfreTeaser />

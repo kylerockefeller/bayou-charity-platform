@@ -4,14 +4,16 @@ import bundleAnalyzer from '@next/bundle-analyzer';
 const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'true' });
 
 // Report-only until members map tiles, Zeffy frames, OAuth, and photo
-// crops have been checked in a browser. frame-src includes the guide embed.
+// crops have been checked in a browser. frame-src allows the privacy-enhanced
+// YouTube player (guide page and homepage). img-src allows i.ytimg.com
+// thumbnails for that homepage player. No www.youtube.com frame.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://unpkg.com",
-  "img-src 'self' blob: data: https://*.supabase.co https://server.arcgisonline.com https://tile.openstreetmap.org https://gis.charttools.noaa.gov https://*.googleusercontent.com https://*.fbcdn.net https://platform-lookaside.fbsbx.com https://unpkg.com",
+  "img-src 'self' blob: data: https://*.supabase.co https://server.arcgisonline.com https://tile.openstreetmap.org https://gis.charttools.noaa.gov https://*.googleusercontent.com https://*.fbcdn.net https://platform-lookaside.fbsbx.com https://unpkg.com https://i.ytimg.com",
   "media-src 'self' blob:",
   "font-src 'self' data:",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://nominatim.openstreetmap.org https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://cloudflareinsights.com",
