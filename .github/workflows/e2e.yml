@@ -1,31 +1,68 @@
-# E2E customer-path tests (STOP 19). Runs against LIVE bayoucharity.org:
-#   - after every production deploy (Web Deploy completes → verify prod still works)
-#   - weekly on a schedule (Mondays 13:00 UTC) so a dead token/key surfaces
-#     within a week even when nothing deploys
+# E2E customer-path tests. Staging only.
+#
+# Runs against the staging Worker and the bayou-charity-test Supabase project
+# (sycwrikoirwwqnqtznru):
+#   - after "Web Deploy Staging (CF Workers)" succeeds
+#   - weekly on Mondays at 13:00 UTC, against staging (not production)
 #   - on demand via workflow_dispatch
-# Not on PRs: PRs have no deployed preview to test against, and these tests hit prod.
+#
+# Not on pull requests, and not after the production deploy. Production
+# bayoucharity.org is refused in apps/web/e2e/target.ts. Pushing a branch
+# other than staging/** does not deploy; this file has no pull_request trigger.
+#
+# workflow_run only takes effect from the repository default branch. GitHub
+# reads this trigger from the workflow file on that branch, not from
+# staging/homepage-logo. Until this file is on the default branch, a staging
+# deploy will not start this job.
+#
+# E2E_EMAIL and E2E_PASSWORD must be the staging test admin
+# (staging-pin-test-admin@bayoucharity.test) before the first run. Never commit
+# them. A password that worked against production will not sign in here —
+# production has no E2E user.
+
 name: E2E Customer Paths
 
 on:
   workflow_run:
-    workflows: ["Web Deploy (CF Workers)"]
+    workflows: ["Web Deploy Staging (CF Workers)"]
     types: [completed]
   workflow_dispatch:
   schedule:
-    # Weekly live smoke — Mondays 13:00 UTC (morning US Central)
+    # Weekly staging smoke — Mondays 13:00 UTC (morning US Central).
+    # The job env below points at the staging Worker, not bayoucharity.org.
     - cron: '0 13 * * 1'
 
 jobs:
   e2e:
     runs-on: ubuntu-24.04
-    # Scheduled/manual runs always test prod; deploy-triggered runs only
-    # after a deploy that actually succeeded.
+    # Scheduled and manual runs always target staging. A deploy-triggered run
+    # waits until that staging deploy succeeded.
     if: >-
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Run the tests from this workflow's revision (the default branch
+          # for schedule and workflow_run, or the branch chosen for
+          # workflow_dispatch). Do not check out the staging deploy SHA: a
+          # staging/** branch from before this change still hardcodes the
+          # production Supabase URL, and running those tests would sign in
+          # against production.
+          ref: ${{ github.sha }}
+
+      - name: Require staging E2E credentials
+        env:
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${E2E_EMAIL}" ] || [ -z "${E2E_PASSWORD}" ]; then
+            echo "::error::E2E_EMAIL and E2E_PASSWORD must be the staging test admin staging-pin-test-admin@bayoucharity.test on Supabase project sycwrikoirwwqnqtznru before the first run. Do not use a production member. If that password is unknown, reset it in the bayou-charity-test project only, then update these GitHub Actions secrets. Never commit the password."
+            exit 1
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -37,6 +74,12 @@ jobs:
       - name: Run E2E
         working-directory: apps/web
         env:
+          E2E_BASE_URL: https://bayou-charity-web-staging.bayoucharity.workers.dev
+          E2E_SUPABASE_URL: https://sycwrikoirwwqnqtznru.supabase.co
+          # Empty secret falls back to the public staging anon key in e2e/target.ts.
+          # Set E2E_SUPABASE_ANON_KEY only when that key is rotated. Never put a
+          # service-role key here.
+          E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
         run: npx playwright test

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { signInForE2E } from './target';
 
 // Round-trip proof of the approve-copy contract (see lib/gallery.ts).
 //
@@ -9,17 +10,13 @@ import { test, expect } from '@playwright/test';
 // exercising copyPendingToPublic IS the point of this spec — never replace it
 // with a REST status flip.
 //
-// Runs in the `authenticated` project (storageState = the e2e admin account).
-// Talks to PROD Supabase (there is no staging), so everything created here is
-// deleted in the finally block and the deletion is verified: object gone from
-// BOTH buckets, row gone from the table. Row deletion relies on the
-// `gallery_submissions_admin_delete` RLS policy (added 2026-07-28 — before
-// that, only the service-role key could delete rows).
-
-const SUPABASE_URL = 'https://osiramhnynhwmlfyuqcp.supabase.co';
-// The publishable key is public by design (it ships in every client bundle).
-// Legacy JWT keys were DISABLED on this project 2026-09-15T16:42Z (see auth.setup.ts).
-const SUPABASE_ANON_KEY = 'sb_publishable_yS9pPiw1F7QuxGcWVAyLXw_oZMI9HCI';
+// Runs in the `authenticated` project (storageState = the staging test admin).
+// Talks to the staging Supabase project from e2e/target.ts (production is
+// refused). Everything created here is deleted in the finally block and the
+// deletion is verified: object gone from BOTH buckets, row gone from the
+// table. Row deletion relies on the `gallery_submissions_admin_delete` RLS
+// policy (added 2026-07-28 — before that, only the service-role key could
+// delete rows).
 
 // Same trick as upload.spec.ts: valid JPEG magic bytes + EOI marker, junk in
 // between — enough for storage to accept it and serve image/jpeg back.
@@ -34,24 +31,15 @@ function fakeJpeg(bytes: number): Buffer {
 test('admin approve copies the pending photo into gallery-public', async ({ page }) => {
   test.setTimeout(120_000);
 
-  const email = process.env.E2E_EMAIL;
-  const password = process.env.E2E_PASSWORD;
-  if (!email || !password) {
-    throw new Error('E2E_EMAIL / E2E_PASSWORD not set — export them or add GitHub secrets.');
-  }
+  const { target, session } = await signInForE2E();
+  const supabaseURL = target.supabaseURL;
+  const anonKey = target.supabaseAnonKey;
 
   // REST session for setup/cleanup — the browser storageState only carries
   // cookies, and setup/cleanup must not depend on the UI under test.
-  const tokenRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  expect(tokenRes.status, 'password grant should succeed').toBe(200);
-  const session = await tokenRes.json();
   const uid: string = session.user.id;
   const headers = {
-    apikey: SUPABASE_ANON_KEY,
+    apikey: anonKey,
     Authorization: `Bearer ${session.access_token}`,
   };
 
@@ -60,8 +48,8 @@ test('admin approve copies the pending photo into gallery-public', async ({ page
   // Same path shape UploadForm builds: `${userId}/${Date.now()}.${ext}` — the
   // uid folder prefix is what the gallery-pending INSERT policy checks.
   const storagePath = `${uid}/${stamp}.jpg`;
-  const pendingObjectUrl = `${SUPABASE_URL}/storage/v1/object/gallery-pending/${storagePath}`;
-  const publicObjectUrl = `${SUPABASE_URL}/storage/v1/object/public/gallery-public/${storagePath}`;
+  const pendingObjectUrl = `${supabaseURL}/storage/v1/object/gallery-pending/${storagePath}`;
+  const publicObjectUrl = `${supabaseURL}/storage/v1/object/public/gallery-public/${storagePath}`;
   let rowId: string | null = null;
 
   try {
@@ -75,7 +63,7 @@ test('admin approve copies the pending photo into gallery-public', async ({ page
     });
     expect(uploadRes.status, 'pending upload should succeed').toBe(200);
 
-    const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/gallery_submissions`, {
+    const insertRes = await fetch(`${supabaseURL}/rest/v1/gallery_submissions`, {
       method: 'POST',
       headers: {
         ...headers,
@@ -109,22 +97,22 @@ test('admin approve copies the pending photo into gallery-public', async ({ page
     expect(publicRes.status(), 'gallery-public object should serve after approve').toBe(200);
     expect(publicRes.headers()['content-type']).toMatch(/^image\//);
   } finally {
-    // Cleanup — prod data must not outlive the test. Admin storage RLS allows
-    // DELETE in both buckets; the row delete uses the admin delete policy.
+    // Cleanup — staging rows must not outlive the test. Admin storage RLS
+    // allows DELETE in both buckets; the row delete uses the admin delete policy.
     await fetch(pendingObjectUrl, { method: 'DELETE', headers });
-    await fetch(`${SUPABASE_URL}/storage/v1/object/gallery-public/${storagePath}`, {
+    await fetch(`${supabaseURL}/storage/v1/object/gallery-public/${storagePath}`, {
       method: 'DELETE',
       headers,
     });
     if (rowId) {
-      await fetch(`${SUPABASE_URL}/rest/v1/gallery_submissions?id=eq.${rowId}`, {
+      await fetch(`${supabaseURL}/rest/v1/gallery_submissions?id=eq.${rowId}`, {
         method: 'DELETE',
         headers,
       });
     }
 
     // Verify the cleanup actually happened — a silent leak here pollutes the
-    // live gallery. Public bucket: anonymous URL must no longer serve. The
+    // staging gallery. Public bucket: anonymous URL must no longer serve. The
     // cache-buster matters: the success assertion above primed Supabase's CDN,
     // and the cached 200 outlives the delete. The CDN cache key includes the
     // query string, so a fresh param forces an origin hit.
@@ -135,7 +123,7 @@ test('admin approve copies the pending photo into gallery-public', async ({ page
     expect(pendGone.status, 'gallery-pending object should be gone').toBeGreaterThanOrEqual(400);
     if (rowId) {
       const rowGone = await fetch(
-        `${SUPABASE_URL}/rest/v1/gallery_submissions?id=eq.${rowId}&select=id`,
+        `${supabaseURL}/rest/v1/gallery_submissions?id=eq.${rowId}&select=id`,
         { headers },
       );
       expect(await rowGone.json(), 'submission row should be deleted').toEqual([]);
