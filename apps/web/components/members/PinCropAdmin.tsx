@@ -6,7 +6,9 @@ import { CroppedPinPhoto, PinCropEditor } from '@/components/members/PinCropEdit
 import { hasSavedCrop, isMissingCropColumn, normalizePinCrop, PIN_PHOTO_ASPECT, type PinCrop } from '@/lib/pin-crop';
 import { withSignedPinPhotos } from '@/lib/pin-photo';
 import { MemberLoadError } from '@/lib/member-session';
+import { PhotoByline } from '@/components/members/PhotoByline';
 import { PhotoShare } from '@/components/share/PhotoShare';
+import { PIN_SOURCE_EMBED, pinPhotoCredit } from '@/lib/photo-credit';
 import { useCanCrop } from '@/lib/use-can-crop';
 
 type CropRow = {
@@ -17,6 +19,8 @@ type CropRow = {
   photo_crop_x?: number | null;
   photo_crop_y?: number | null;
   photo_crop_zoom?: number | null;
+  source_submission_id?: string | null;
+  source_member?: { display_name: string | null } | { display_name: string | null }[] | null;
   profiles: { display_name: string | null } | { display_name: string | null }[] | null;
 };
 
@@ -32,7 +36,7 @@ export function PinCropAdmin() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const base = 'id, photo_url, caption, species, profiles!pins_user_id_fkey(display_name)';
+    const base = `id, photo_url, caption, species, profiles!pins_user_id_fkey(display_name), ${PIN_SOURCE_EMBED}`;
     const withCrop = await supabase
       .from('pins')
       .select(`${base}, photo_crop_x, photo_crop_y, photo_crop_zoom`)
@@ -89,6 +93,7 @@ export function PinCropAdmin() {
                   <CroppedPinPhoto src={row.photo_url} alt={row.caption ?? 'Pin photo'} crop={hasSavedCrop(row) ? normalizePinCrop(row) : null} />
                 )}
               </div>
+              <PhotoByline credit={row.photo_url ? pinPhotoCredit(row) : null} />
               <div className="flex items-center justify-between gap-2">
                 <p className="font-serif text-xs text-text-mid dark:text-cream/70 truncate">
                   {displayName(row)}{row.species ? ` · ${row.species}` : ''}

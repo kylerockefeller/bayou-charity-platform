@@ -65,4 +65,5 @@ export type MemberDayPhoto = {
   species: string | null;
   displayName: string | null;
   catchDate: string;
+  photoCredit: string | null;
 };
