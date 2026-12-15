@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useReducer, useRef } from 'react';
-import Link from 'next/link';
 import {
   BAYOU_CHANNEL_URL,
   buildPlayerView,
@@ -31,15 +30,6 @@ function AlmanacPromo() {
       </h3>
       <p className="mt-2 text-base leading-relaxed text-text-dark dark:text-cream/85" style={serif}>
         We&apos;re building a community fishing almanac, made by our members, for our members.
-      </p>
-      <p className="mt-3 text-sm leading-relaxed md:text-base" style={serif}>
-        <Link href="/almanac/ask" className="font-semibold text-amber hover:underline">
-          Ask the Bayou Guide
-        </Link>
-        <span className="text-text-dark dark:text-cream/85">
-          {' '}
-          — public questions about coastal fishing and Bayou Charity. No sign-in.
-        </span>
       </p>
     </aside>
   );
