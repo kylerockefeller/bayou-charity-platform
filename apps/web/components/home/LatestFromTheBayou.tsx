@@ -171,17 +171,6 @@ export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | 
                 <p className="mt-3">
                   <ChannelLink />
                 </p>
-                <div className="mt-4 rounded-xl border border-dashed border-green-water/30 px-4 py-3">
-                  <p className="text-sm text-gold" style={handwritten}>Caption</p>
-                  <p
-                    data-caption-slot="description"
-                    aria-live="polite"
-                    className="break-words text-text-mid dark:text-cream/70"
-                    style={serif}
-                  >
-                    {view.caption}
-                  </p>
-                </div>
               </div>
             </div>
           ) : (
