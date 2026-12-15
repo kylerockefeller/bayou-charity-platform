@@ -11,6 +11,7 @@ import {
   parseUploadsFeed,
   plainText,
   thumbnailUrlFor,
+  videoDescription,
 } from './feed.ts';
 
 const LATEST = 'aaa111bbb22';
@@ -25,7 +26,9 @@ function handlePage(canonical = `https://www.youtube.com/channel/${BAYOU_CHANNEL
 </head><body><a href="https://www.youtube.com/@bayoucharity">Bayou Charity</a></body></html>`;
 }
 
-function entry(id: string, title: string, extras = ''): string {
+function entry(id: string, title: string, extras = '', description?: string): string {
+  const descriptionTag =
+    description === undefined ? '' : `<media:description>${description}</media:description>`;
   return `<entry>
   <yt:videoId>${id}</yt:videoId>
   <yt:channelId>${BAYOU_CHANNEL_ID}</yt:channelId>
@@ -35,6 +38,7 @@ function entry(id: string, title: string, extras = ''): string {
   <media:group>
     <media:title>${title}</media:title>
     <media:thumbnail url="https://i3.ytimg.com/vi/${id}/hqdefault.jpg" width="480" height="360"/>
+    ${descriptionTag}
   </media:group>
   ${extras}
 </entry>`;
@@ -140,6 +144,70 @@ test('plain text drops markup and control characters', () => {
   assert.equal(isYouTubeVideoId(LATEST), true);
   assert.equal(isYouTubeVideoId(`${LATEST}<`), false);
   assert.equal(isYouTubeVideoId('../etc/pass'), false);
+});
+
+test('reads each video description as plain text', () => {
+  const xml = feed([
+    entry(LATEST, 'Fishing in a Cloud', '', 'A foggy morning. Visit https://bayoucharity.com'),
+    entry(SECOND, 'Second video', '', 'Captain Derrious &amp; the bayou &#39;crew&#39;'),
+    entry(THIRD, 'Third video', '', '<![CDATA[Line one.\nLine two.]]>'),
+  ].join(''));
+  const videos = parseUploadsFeed(xml, BAYOU_CHANNEL_ID);
+  assert.ok(videos);
+  assert.equal(videos[0]?.description, 'A foggy morning. Visit https://bayoucharity.com');
+  assert.equal(videos[0]?.description.includes('<a'), false);
+  assert.equal(videos[0]?.description.includes('href'), false);
+  assert.equal(videos[1]?.description, "Captain Derrious & the bayou 'crew'");
+  assert.equal(videos[2]?.description, 'Line one. Line two.');
+  assert.equal(videos[0]?.description === videos[1]?.description, false);
+});
+
+test('blank, missing, and markup-only descriptions stay empty', () => {
+  const xml = feed([
+    entry(LATEST, 'No description element'),
+    entry(SECOND, 'Empty element', '', ''),
+    entry(THIRD, 'Whitespace', '', ' \n\t &#10; '),
+    entry(FOURTH, 'Markup only', '', '<br/><script></script>'),
+  ].join(''));
+  const videos = parseUploadsFeed(xml, BAYOU_CHANNEL_ID);
+  assert.deepEqual(videos?.map((video) => video.description), ['', '', '', '']);
+});
+
+test('descriptions drop markup and scripts and keep the visible text', () => {
+  const hostile =
+    'See &lt;script&gt;alert(1)&lt;/script&gt; <img src=x onerror=alert(1)>' +
+    '<a href="javascript:alert(1)">the water</a> https://bayoucharity.com';
+  const xml = feed(entry(LATEST, 'Hostile', '', hostile));
+  const videos = parseUploadsFeed(xml, BAYOU_CHANNEL_ID);
+  assert.equal(videos?.[0]?.description, 'See alert(1) the water https://bayoucharity.com');
+  assert.equal(videos?.[0]?.description.includes('<'), false);
+  assert.equal(videos?.[0]?.description.includes('>'), false);
+  assert.equal(videos?.[0]?.description.includes('onerror'), false);
+  assert.equal(videos?.[0]?.description.includes('javascript:'), false);
+  assert.equal(videos?.[0]?.description.includes('https://bayoucharity.com'), true);
+});
+
+test('long descriptions are capped at 280 characters with an ellipsis', () => {
+  assert.equal(videoDescription('A'.repeat(280)), 'A'.repeat(280));
+  assert.equal(videoDescription('A'.repeat(281)), `${'A'.repeat(279)}…`);
+  assert.equal(videoDescription('A'.repeat(281)).length, 280);
+
+  const broken = `<script>alert(1)</script>${'B'.repeat(400)}`;
+  const clipped = videoDescription(broken);
+  assert.equal(clipped, `alert(1)${'B'.repeat(271)}…`);
+  assert.equal(clipped.length, 280);
+  assert.equal(clipped.includes('<'), false);
+  assert.equal(clipped.endsWith('…'), true);
+
+  const emoji = `${'A'.repeat(278)}😀${'B'.repeat(40)}`;
+  assert.equal(videoDescription(emoji), `${'A'.repeat(278)}…`);
+  assert.equal(videoDescription(emoji).includes('\uD83D'), false);
+});
+
+test('description line breaks collapse and other controls are dropped', () => {
+  assert.equal(videoDescription('Hello&#10;bayou\nfriends'), 'Hello bayou friends');
+  assert.equal(videoDescription('Hello\u0000bayou\u0007'), 'Hellobayou');
+  assert.equal(plainText('Hello&#10;bayou'), 'Hellobayou');
 });
 
 test('thumbnail and channel URLs stay on the allowed hosts', () => {

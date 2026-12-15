@@ -1,23 +1,26 @@
 // Public @bayoucharity uploads. Parsed from YouTube's Atom feed after the
 // handle page's canonical channel URL is checked against the id verified
 // on 2026-12-12 from https://www.youtube.com/@bayoucharity.
-// No API key. Titles are reduced to plain text before they leave this module.
+// No API key. Titles and descriptions are reduced to plain text before they leave this module.
 
 export const BAYOU_HANDLE = 'bayoucharity';
 export const BAYOU_CHANNEL_ID = 'UCGqTLBiSs3fUwi6x_d4gzCw';
 export const BAYOU_CHANNEL_URL = 'https://www.youtube.com/@bayoucharity';
-export const CAPTION_PLACEHOLDER = 'TBD';
+export const DEFAULT_VIDEO_CAPTION = 'Watch on our YouTube channel.';
 export const PAUSE_TARGET_ORIGIN = 'https://www.youtube-nocookie.com';
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 const MAX_TITLE = 200;
+const MAX_CAPTION = 280;
+const CAPTION_ELLIPSIS = '…';
 const MAX_PLAYLIST = 4;
 const MAX_PRECEDING = 3;
 
 export type BayouVideo = {
   id: string;
   title: string;
+  description: string;
   thumbnailUrl: string;
   publishedAt: string;
 };
@@ -35,7 +38,7 @@ export type PlayerView = {
   active: BayouVideo | null;
   thumbnails: Array<BayouVideo & { active: boolean }>;
   embedUrl: string | null;
-  caption: typeof CAPTION_PLACEHOLDER;
+  caption: string;
   channelUrl: typeof BAYOU_CHANNEL_URL;
 };
 
@@ -82,23 +85,51 @@ function codePoint(value: number): string {
   return String.fromCodePoint(value);
 }
 
-/** Decode XML text and drop any markup so feed titles cannot carry HTML. */
-export function plainText(value: string): string {
+function feedCodePoint(code: number, breaksAsSpace: boolean): string {
+  if (breaksAsSpace && (code === 9 || code === 10 || code === 13)) return ' ';
+  return codePoint(code);
+}
+
+/** Decode XML text and drop markup and control characters. No length cap. */
+function sanitizeFeedText(value: string, breaksAsSpace = false): string {
+  const point = (code: number) => feedCodePoint(code, breaksAsSpace);
   const decoded = value
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => codePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec: string) => codePoint(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => point(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => point(Number(dec)))
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
     .replace(/&amp;/g, '&');
-  return decoded
+  const text = breaksAsSpace ? decoded.replace(/[\t\r\n]+/g, ' ') : decoded;
+  return text
     .replace(/<[^>]*>/g, '')
     .replace(/[<>]/g, '')
     .replace(/[\u0000-\u001f\u007f]/g, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_TITLE);
+    .trim();
+}
+
+/** Decode XML text and drop any markup so feed titles cannot carry HTML. */
+export function plainText(value: string): string {
+  return sanitizeFeedText(value).slice(0, MAX_TITLE);
+}
+
+function clipCaption(text: string): string {
+  if (text.length <= MAX_CAPTION) return text;
+  let end = MAX_CAPTION - CAPTION_ELLIPSIS.length;
+  const tail = text.charCodeAt(end - 1);
+  if (tail >= 0xd800 && tail <= 0xdbff) end -= 1;
+  return `${text.slice(0, end).trimEnd()}${CAPTION_ELLIPSIS}`;
+}
+
+/**
+ * Plain-text video description. Line breaks become spaces. Markup, entities,
+ * and other control characters are removed the same way as titles. Blank
+ * input stays blank so the player can show the default caption.
+ */
+export function videoDescription(value: string): string {
+  return clipCaption(sanitizeFeedText(value, true));
 }
 
 function pageClaimsHandle(html: string): boolean {
@@ -143,10 +174,19 @@ function feedChannelId(xml: string): string | null {
   return CHANNEL_ID.test(id) ? id : null;
 }
 
+function textContent(raw: string): string {
+  const cdata = raw.match(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/);
+  return cdata?.[1] ?? raw;
+}
+
 function entryTitle(entry: string): string {
   const raw = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '';
-  const cdata = raw.match(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/);
-  return plainText(cdata?.[1] ?? raw);
+  return plainText(textContent(raw));
+}
+
+function entryDescription(entry: string): string {
+  const raw = entry.match(/<media:description\b[^>]*>([\s\S]*?)<\/media:description>/)?.[1] ?? '';
+  return videoDescription(textContent(raw));
 }
 
 function entryPublished(entry: string): string {
@@ -172,7 +212,13 @@ export function parseUploadsFeed(xml: string, channelId: string): BayouVideo[] |
     const thumbnailUrl = thumbnailUrlFor(id);
     if (!title || !thumbnailUrl) continue;
     seen.add(id);
-    videos.push({ id, title, thumbnailUrl, publishedAt: entryPublished(entry) });
+    videos.push({
+      id,
+      title,
+      description: entryDescription(entry),
+      thumbnailUrl,
+      publishedAt: entryPublished(entry),
+    });
     if (videos.length === MAX_PLAYLIST) break;
   }
   return videos;
@@ -194,10 +240,12 @@ export function safePlaylist(videos: readonly BayouVideo[]): BayouVideo[] {
     if (!isAllowedThumbnailUrl(video.thumbnailUrl, video.id)) continue;
     const title = plainText(video.title);
     if (!title) continue;
+    const description = videoDescription(typeof video.description === 'string' ? video.description : '');
     seen.add(video.id);
     playlist.push({
       id: video.id,
       title,
+      description,
       thumbnailUrl: video.thumbnailUrl,
       publishedAt: typeof video.publishedAt === 'string' ? video.publishedAt : '',
     });
@@ -259,7 +307,7 @@ export function buildPlayerView(videos: readonly BayouVideo[], state: PlayerStat
     active,
     thumbnails,
     embedUrl: state.playing && active ? embedUrl(active.id, origin) : null,
-    caption: CAPTION_PLACEHOLDER,
+    caption: active?.description || DEFAULT_VIDEO_CAPTION,
     channelUrl: BAYOU_CHANNEL_URL,
   };
 }
