@@ -438,8 +438,8 @@ export default function Home({ videos }: { videos: BayouVideo[] | null }) {
   return (
     <>
       <Hero />
-      <LatestFromTheBayou videos={videos} />
       <WhyWeExist />
+      <LatestFromTheBayou videos={videos} />
       <ServicesGrid />
       <InnisfreTeaser />
       <WhoWeAre />
