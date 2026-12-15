@@ -13,6 +13,8 @@ import {
   shouldPausePlayback,
   type BayouVideo,
 } from '@/lib/youtube/feed';
+import HomePhotoRow from './HomePhotoRow';
+import YouTubeStrip from './YouTubeStrip';
 
 const serif = { fontFamily: "'Lora', serif" } as const;
 const display = { fontFamily: "'Playfair Display', serif" } as const;
@@ -85,7 +87,6 @@ function VideoThumbnail({
 
 export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | null }) {
   const playlist = useMemo(() => safePlaylist(videos ?? []), [videos]);
-  const ids = useMemo(() => playlist.map((video) => video.id), [playlist]);
   const [state, dispatch] = useReducer(reducePlayer, { activeId: '', playing: false });
   const origin = typeof window === 'undefined' ? undefined : window.location.origin;
   const view = buildPlayerView(playlist, state, origin);
@@ -195,40 +196,10 @@ export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | 
             </div>
           )}
 
-          <AlmanacPromo />
+          <HomePhotoRow />
+          <YouTubeStrip />
 
-          {view.thumbnails.length > 0 && (
-            <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3" aria-label="Earlier uploads">
-              {view.thumbnails.map((video) => (
-                <li key={video.id}>
-                  <button
-                    type="button"
-                    onClick={() => dispatch({ type: 'swap', id: video.id, ids })}
-                    aria-current={video.active ? 'true' : undefined}
-                    aria-label={video.active ? `Playing ${video.title}` : `Show ${video.title}`}
-                    data-video-id={video.id}
-                    className={`w-full overflow-hidden rounded-2xl text-left transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber ${
-                      video.active ? 'ring-2 ring-amber' : 'ring-1 ring-green-water/20 hover:ring-amber/70'
-                    }`}
-                  >
-                    <span className="relative block aspect-video bg-green-deep">
-                      <VideoThumbnail videoId={video.id} thumbnailUrl={video.thumbnailUrl} />
-                    </span>
-                    <span className="block px-3 py-3">
-                      {video.active && (
-                        <span className="mb-1 block text-xs uppercase tracking-[0.2em] text-amber" style={serif}>
-                          Playing
-                        </span>
-                      )}
-                      <span className="line-clamp-2 text-sm text-green-deep dark:text-cream" style={display}>
-                        {video.title}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <AlmanacPromo />
         </div>
       </div>
     </section>

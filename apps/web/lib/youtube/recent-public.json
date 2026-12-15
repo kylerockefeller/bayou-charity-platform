@@ -1,0 +1,30 @@
+{
+  "source": "https://www.youtube.com/feeds/videos.xml?channel_id=UCGqTLBiSs3fUwi6x_d4gzCw",
+  "fetchedAt": "2026-12-15T03:51:34.129Z",
+  "videos": [
+    {
+      "id": "_QA1_Wf0s0w",
+      "title": "Two Great Helpers",
+      "publishedAt": "2026-12-15T03:43:31+00:00",
+      "kind": "shorts",
+      "thumbnailUrl": "https://i.ytimg.com/vi/_QA1_Wf0s0w/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/_QA1_Wf0s0w"
+    },
+    {
+      "id": "_uUBC53dSnc",
+      "title": "It Doesn't Rain at My Camp",
+      "publishedAt": "2026-12-15T02:58:34+00:00",
+      "kind": "shorts",
+      "thumbnailUrl": "https://i.ytimg.com/vi/_uUBC53dSnc/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/_uUBC53dSnc"
+    },
+    {
+      "id": "lidqlGea_1w",
+      "title": "Foggy Dawn on the Water",
+      "publishedAt": "2026-12-15T02:57:27+00:00",
+      "kind": "shorts",
+      "thumbnailUrl": "https://i.ytimg.com/vi/lidqlGea_1w/hqdefault.jpg",
+      "url": "https://www.youtube.com/shorts/lidqlGea_1w"
+    }
+  ]
+}

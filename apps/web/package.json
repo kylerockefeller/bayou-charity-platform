@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-youtube-strip.mjs && next build",
+    "fetch-youtube-strip": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-youtube-strip.mjs",
+    "strip-image-metadata": "node scripts/strip-image-metadata.mjs",
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
