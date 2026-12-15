@@ -432,6 +432,48 @@ function WhoWeAre() {
   )
 }
 
+// ─── Fishing Almanac promo ────────────────────────────────────────────────────
+
+function Almanac() {
+  return (
+    <section id="almanac" className="py-20 md:py-28" aria-label="Almanac">
+      <div className="mx-auto max-w-6xl px-6">
+        <div className="glass-card p-6 md:p-10 lg:p-14">
+          <aside
+            aria-label="Almanac"
+            className="rounded-2xl border border-amber/40 bg-amber/10 px-5 py-5 md:px-6"
+          >
+            <p className="text-sm text-gold" style={{ fontFamily: "'Caveat', cursive" }}>
+              Almanac
+            </p>
+            <h3
+              className="mt-1 text-2xl text-green-deep dark:text-cream md:text-3xl"
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              Bayou Charity Fishing Almanac (beta)
+            </h3>
+            <p
+              className="mt-2 text-base leading-relaxed text-text-dark dark:text-cream/85"
+              style={{ fontFamily: "'Lora', serif" }}
+            >
+              We&apos;re building a community fishing almanac, made by our members, for our members.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed md:text-base" style={{ fontFamily: "'Lora', serif" }}>
+              <Link href="/almanac/ask" className="font-semibold text-amber hover:underline">
+                Ask the Bayou Guide
+              </Link>
+              <span className="text-text-dark dark:text-cream/85">
+                {' '}
+                — public questions about coastal fishing and Bayou Charity. No sign-in.
+              </span>
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 // ─── Root export ──────────────────────────────────────────────────────────────
 
 export default function Home({ videos }: { videos: BayouVideo[] | null }) {
@@ -440,6 +482,7 @@ export default function Home({ videos }: { videos: BayouVideo[] | null }) {
       <Hero />
       <WhyWeExist />
       <LatestFromTheBayou videos={videos} />
+      <Almanac />
       <ServicesGrid />
       <InnisfreTeaser />
       <WhoWeAre />

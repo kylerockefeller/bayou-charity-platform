@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useReducer, useRef } from 'react';
-import Link from 'next/link';
 import {
   BAYOU_CHANNEL_URL,
   buildPlayerView,
@@ -17,32 +16,6 @@ import {
 const serif = { fontFamily: "'Lora', serif" } as const;
 const display = { fontFamily: "'Playfair Display', serif" } as const;
 const handwritten = { fontFamily: "'Caveat', cursive" } as const;
-
-function AlmanacPromo() {
-  return (
-    <aside
-      aria-label="Almanac"
-      className="my-8 rounded-2xl border border-amber/40 bg-amber/10 px-5 py-5 md:px-6"
-    >
-      <p className="text-sm text-gold" style={handwritten}>Almanac</p>
-      <h3 className="mt-1 text-2xl text-green-deep dark:text-cream md:text-3xl" style={display}>
-        Bayou Charity Fishing Almanac (beta)
-      </h3>
-      <p className="mt-2 text-base leading-relaxed text-text-dark dark:text-cream/85" style={serif}>
-        We&apos;re building a community fishing almanac, made by our members, for our members.
-      </p>
-      <p className="mt-3 text-sm leading-relaxed md:text-base" style={serif}>
-        <Link href="/almanac/ask" className="font-semibold text-amber hover:underline">
-          Ask the Bayou Guide
-        </Link>
-        <span className="text-text-dark dark:text-cream/85">
-          {' '}
-          — public questions about coastal fishing and Bayou Charity. No sign-in.
-        </span>
-      </p>
-    </aside>
-  );
-}
 
 function ChannelLink() {
   if (!isAllowedChannelUrl(BAYOU_CHANNEL_URL)) return null;
@@ -195,10 +168,8 @@ export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | 
             </div>
           )}
 
-          <AlmanacPromo />
-
           {view.thumbnails.length > 0 && (
-            <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3" aria-label="Earlier uploads">
+            <ul className="mt-8 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3" aria-label="Earlier uploads">
               {view.thumbnails.map((video) => (
                 <li key={video.id}>
                   <button
