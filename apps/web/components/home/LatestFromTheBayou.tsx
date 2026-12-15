@@ -9,11 +9,10 @@ import {
   isAllowedThumbnailUrl,
   pauseCommand,
   reducePlayer,
-  safePlaylist,
   shouldPausePlayback,
   type BayouVideo,
 } from '@/lib/youtube/feed';
-import HomePhotoRow from './HomePhotoRow';
+import { featuredPlaylist } from '@/lib/youtube/featured';
 import YouTubeStrip from './YouTubeStrip';
 
 const serif = { fontFamily: "'Lora', serif" } as const;
@@ -86,7 +85,7 @@ function VideoThumbnail({
 }
 
 export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | null }) {
-  const playlist = useMemo(() => safePlaylist(videos ?? []), [videos]);
+  const playlist = useMemo(() => featuredPlaylist(videos), [videos]);
   const [state, dispatch] = useReducer(reducePlayer, { activeId: '', playing: false });
   const origin = typeof window === 'undefined' ? undefined : window.location.origin;
   const view = buildPlayerView(playlist, state, origin);
@@ -196,7 +195,6 @@ export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | 
             </div>
           )}
 
-          <HomePhotoRow />
           <YouTubeStrip />
 
           <AlmanacPromo />
