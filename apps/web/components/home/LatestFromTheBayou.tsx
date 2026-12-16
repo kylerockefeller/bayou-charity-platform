@@ -91,7 +91,7 @@ export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | 
             className="mb-8 text-3xl font-bold text-green-deep dark:text-cream md:text-5xl"
             style={display}
           >
-            Latest from the bayou
+            The Latest from the Bayou
           </h2>
 
           {active ? (
