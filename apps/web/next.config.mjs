@@ -6,7 +6,8 @@ const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'tr
 // Report-only until members map tiles, Zeffy frames, OAuth, and photo
 // crops have been checked in a browser. frame-src allows the privacy-enhanced
 // YouTube player (guide page and homepage). img-src allows i.ytimg.com
-// thumbnails for that homepage player. No www.youtube.com frame.
+// thumbnails for that homepage player and the recent-videos strip.
+// No www.youtube.com frame. The strip uses a plain img, not the optimizer.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -88,6 +89,12 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '*.fbcdn.net',
+      },
+      {
+        protocol: 'https',
+        hostname: 'i.ytimg.com',
+        port: '',
+        pathname: '/vi/*/hqdefault.jpg',
       },
     ],
   },

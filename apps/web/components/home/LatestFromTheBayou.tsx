@@ -8,10 +8,11 @@ import {
   isAllowedThumbnailUrl,
   pauseCommand,
   reducePlayer,
-  safePlaylist,
   shouldPausePlayback,
   type BayouVideo,
 } from '@/lib/youtube/feed';
+import { featuredPlaylist } from '@/lib/youtube/featured';
+import YouTubeStrip from './YouTubeStrip';
 
 const serif = { fontFamily: "'Lora', serif" } as const;
 const display = { fontFamily: "'Playfair Display', serif" } as const;
@@ -57,8 +58,7 @@ function VideoThumbnail({
 }
 
 export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | null }) {
-  const playlist = useMemo(() => safePlaylist(videos ?? []), [videos]);
-  const ids = useMemo(() => playlist.map((video) => video.id), [playlist]);
+  const playlist = useMemo(() => featuredPlaylist(videos), [videos]);
   const [state, dispatch] = useReducer(reducePlayer, { activeId: '', playing: false });
   const origin = typeof window === 'undefined' ? undefined : window.location.origin;
   const view = buildPlayerView(playlist, state, origin);
@@ -144,17 +144,6 @@ export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | 
                 <p className="mt-3">
                   <ChannelLink />
                 </p>
-                <div className="mt-4 rounded-xl border border-dashed border-green-water/30 px-4 py-3">
-                  <p className="text-sm text-gold" style={handwritten}>Caption</p>
-                  <p
-                    data-caption-slot="description"
-                    aria-live="polite"
-                    className="break-words text-text-mid dark:text-cream/70"
-                    style={serif}
-                  >
-                    {view.caption}
-                  </p>
-                </div>
               </div>
             </div>
           ) : (
@@ -168,38 +157,7 @@ export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | 
             </div>
           )}
 
-          {view.thumbnails.length > 0 && (
-            <ul className="mt-8 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3" aria-label="Earlier uploads">
-              {view.thumbnails.map((video) => (
-                <li key={video.id}>
-                  <button
-                    type="button"
-                    onClick={() => dispatch({ type: 'swap', id: video.id, ids })}
-                    aria-current={video.active ? 'true' : undefined}
-                    aria-label={video.active ? `Playing ${video.title}` : `Show ${video.title}`}
-                    data-video-id={video.id}
-                    className={`w-full overflow-hidden rounded-2xl text-left transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber ${
-                      video.active ? 'ring-2 ring-amber' : 'ring-1 ring-green-water/20 hover:ring-amber/70'
-                    }`}
-                  >
-                    <span className="relative block aspect-video bg-green-deep">
-                      <VideoThumbnail videoId={video.id} thumbnailUrl={video.thumbnailUrl} />
-                    </span>
-                    <span className="block px-3 py-3">
-                      {video.active && (
-                        <span className="mb-1 block text-xs uppercase tracking-[0.2em] text-amber" style={serif}>
-                          Playing
-                        </span>
-                      )}
-                      <span className="line-clamp-2 text-sm text-green-deep dark:text-cream" style={display}>
-                        {video.title}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <YouTubeStrip />
         </div>
       </div>
     </section>
