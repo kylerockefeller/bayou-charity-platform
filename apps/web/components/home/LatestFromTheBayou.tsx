@@ -18,23 +18,6 @@ const serif = { fontFamily: "'Lora', serif" } as const;
 const display = { fontFamily: "'Playfair Display', serif" } as const;
 const handwritten = { fontFamily: "'Caveat', cursive" } as const;
 
-function AlmanacPromo() {
-  return (
-    <aside
-      aria-label="Almanac"
-      className="my-8 rounded-2xl border border-amber/40 bg-amber/10 px-5 py-5 md:px-6"
-    >
-      <p className="text-sm text-gold" style={handwritten}>Almanac</p>
-      <h3 className="mt-1 text-2xl text-green-deep dark:text-cream md:text-3xl" style={display}>
-        Bayou Charity Fishing Almanac (beta)
-      </h3>
-      <p className="mt-2 text-base leading-relaxed text-text-dark dark:text-cream/85" style={serif}>
-        We&apos;re building a community fishing almanac, made by our members, for our members.
-      </p>
-    </aside>
-  );
-}
-
 function ChannelLink() {
   if (!isAllowedChannelUrl(BAYOU_CHANNEL_URL)) return null;
   return (
@@ -175,8 +158,6 @@ export default function LatestFromTheBayou({ videos }: { videos: BayouVideo[] | 
           )}
 
           <YouTubeStrip />
-
-          <AlmanacPromo />
         </div>
       </div>
     </section>

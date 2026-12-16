@@ -432,17 +432,56 @@ function WhoWeAre() {
   )
 }
 
+// ─── Fishing Almanac ──────────────────────────────────────────────────────────
+
+function Almanac() {
+  return (
+    <section id="almanac" className="py-20 md:py-28" aria-labelledby="almanac-heading">
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="glass-card p-10 md:p-14 text-center">
+          <FadeIn>
+            <span
+              className="block text-sm uppercase tracking-[0.3em] mb-4 text-gold"
+              style={{ fontFamily: "'Caveat', cursive" }}
+            >
+              Almanac
+            </span>
+          </FadeIn>
+          <FadeIn delay={0.1}>
+            <h2
+              id="almanac-heading"
+              className="text-3xl md:text-4xl font-bold text-green-deep dark:text-cream mb-6 leading-snug"
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              Bayou Charity Fishing Almanac (beta)
+            </h2>
+          </FadeIn>
+          <FadeIn delay={0.2}>
+            <p
+              className="text-lg text-text-dark dark:text-cream/80 leading-relaxed"
+              style={{ fontFamily: "'Lora', serif" }}
+            >
+              We&apos;re building a community fishing almanac, made by our members, for our members.
+            </p>
+          </FadeIn>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 // ─── Root export ──────────────────────────────────────────────────────────────
 
 export default function Home({ videos }: { videos: BayouVideo[] | null }) {
   return (
     <>
       <Hero />
-      <WhyWeExist />
       <LatestFromTheBayou videos={videos} />
-      <ServicesGrid />
       <InnisfreTeaser />
+      <Almanac />
+      <WhyWeExist />
       <WhoWeAre />
+      <ServicesGrid />
     </>
   )
 }
