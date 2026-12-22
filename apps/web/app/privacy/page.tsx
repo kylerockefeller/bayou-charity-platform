@@ -239,7 +239,8 @@ export default function PrivacyPage() {
                 </li>
                 <li>
                   <strong>YouTube (privacy-enhanced mode, youtube-nocookie.com)</strong> — plays
-                  the video on one of our guide pages. See{' '}
+                  videos on the homepage and on a guide page. The homepage player stays
+                  unloaded until you press play. See{' '}
                   <a
                   href="https://policies.google.com/privacy"
                   target="_blank"

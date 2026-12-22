@@ -1,25 +1,28 @@
 import { defineConfig } from '@playwright/test';
+import { resolveE2ETarget } from './e2e/target';
 
-// E2E tests for the customer paths (STOP 19: no customer-facing build without them).
+// Customer-path E2E (STOP 19). Staging only.
 //
-// These run against a LIVE deployment (default: production bayoucharity.org) — there
-// is no staging stack; the BFF Test Supabase project is inactive. Tests are written
-// to be prod-safe: they assert on client-side gates and page behavior, and the only
-// write they can produce is a pending gallery upload the admin can reject.
+// Default target is the staging Worker and the bayou-charity-test Supabase
+// project. resolveE2ETarget() refuses bayoucharity.org and the production
+// Supabase project, so a stale E2E_BASE_URL cannot point this suite at live
+// data. The gallery round-trip is the only write, and it cleans up after
+// itself on the test project.
 //
-// Auth: production sign-in under test is still Google/Facebook/Apple. Email
-// sign-in is limited to the staging host, and OAuth can't be automated.
-// auth.setup.ts instead signs in the dedicated e2e member account via the
-// Supabase password grant and injects the session cookie — see that file.
-// Credentials come from env (E2E_EMAIL / E2E_PASSWORD, GitHub secrets in CI) and
-// must NEVER be committed or typed into the UI (vault STOP 20).
+// Auth: the staging sign-in page offers Google, Facebook, and email. Apple
+// stays hidden unless NEXT_PUBLIC_APPLE_SIGN_IN is true. OAuth and the email
+// link can't be automated, so auth.setup.ts signs in the staging test admin
+// via the Supabase password grant and injects the session cookie. Credentials
+// come from E2E_EMAIL / E2E_PASSWORD and must never be committed.
+const target = resolveE2ETarget();
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 45_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'https://bayoucharity.org',
+    baseURL: target.baseURL,
     trace: 'retain-on-failure',
   },
   projects: [

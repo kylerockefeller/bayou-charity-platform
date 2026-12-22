@@ -16,9 +16,11 @@ test('sign-in page offers the OAuth providers', async ({ page }) => {
 });
 
 test('staging sign-in can request an email link without creating an account', async ({ page }) => {
-  // Production customer-path runs stay on bayoucharity.org, where this form
-  // is hidden. Localhost and the staging worker are the hosts that show it.
-  const host = new URL(process.env.E2E_BASE_URL ?? 'https://bayoucharity.org').hostname;
+  // Customer-path runs target the staging Worker unless E2E_BASE_URL says
+  // otherwise. Localhost and that staging host are the hosts that show the form.
+  const host = new URL(
+    process.env.E2E_BASE_URL ?? 'https://bayou-charity-web-staging.bayoucharity.workers.dev',
+  ).hostname;
   const enabled =
     host === 'localhost' ||
     host === '127.0.0.1' ||

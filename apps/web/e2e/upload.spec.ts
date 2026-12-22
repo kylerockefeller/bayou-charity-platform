@@ -12,9 +12,9 @@ import { MAX_UPLOAD_BYTES } from '../lib/uploads';
 // If anyone ever re-adds a hardcoded `file.size > N` literal in a component, the
 // 6 MB case fails and this bug cannot silently return.
 //
-// Prod-safety: the oversized case never leaves the browser (client gate rejects it).
-// The 6 MB case asserts the client gate only — we do not press the final submit, so
-// nothing is written to storage.
+// Nothing is written to storage. The oversized case never leaves the browser
+// (client gate rejects it). The 6 MB case asserts the client gate only — we
+// do not press the final submit.
 
 // A minimal valid JPEG header followed by padding — passes `accept=` and file-type
 // sniffing, compresses to nothing in the report.
