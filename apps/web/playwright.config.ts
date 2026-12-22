@@ -9,10 +9,11 @@ import { resolveE2ETarget } from './e2e/target';
 // data. The gallery round-trip is the only write, and it cleans up after
 // itself on the test project.
 //
-// Auth: the sign-in UI is OAuth-only (Google/FB/Apple), which can't be
-// automated. auth.setup.ts signs in the staging test admin via the Supabase
-// password grant and injects the session cookie. Credentials come from
-// E2E_EMAIL / E2E_PASSWORD and must never be committed.
+// Auth: the staging sign-in page offers Google, Facebook, and email. Apple
+// stays hidden unless NEXT_PUBLIC_APPLE_SIGN_IN is true. OAuth and the email
+// link can't be automated, so auth.setup.ts signs in the staging test admin
+// via the Supabase password grant and injects the session cookie. Credentials
+// come from E2E_EMAIL / E2E_PASSWORD and must never be committed.
 const target = resolveE2ETarget();
 
 export default defineConfig({
