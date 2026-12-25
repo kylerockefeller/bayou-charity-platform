@@ -7,11 +7,21 @@ interface ZeffyEmbedProps {
   title: string;
   height?: string;
   className?: string;
+  allowTransparency?: boolean;
+  loadingLabel?: string;
 }
 
-export function ZeffyEmbed({ src, title, height = '450px', className }: ZeffyEmbedProps) {
+export function ZeffyEmbed({
+  src,
+  title,
+  height = '450px',
+  className,
+  allowTransparency,
+  loadingLabel = 'Loading signup form…',
+}: ZeffyEmbedProps) {
   const [loaded, setLoaded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -22,6 +32,13 @@ export function ZeffyEmbed({ src, title, height = '450px', className }: ZeffyEmb
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!loaded || !allowTransparency || !iframeRef.current) return;
+    // React omits the deprecated allowTransparency prop, so set the HTML
+    // attribute directly to match Zeffy's thermometer embed snippet.
+    iframeRef.current.setAttribute('allowtransparency', 'true');
+  }, [loaded, allowTransparency]);
+
   return (
     <div
       ref={ref}
@@ -30,6 +47,7 @@ export function ZeffyEmbed({ src, title, height = '450px', className }: ZeffyEmb
     >
       {loaded ? (
         <iframe
+          ref={iframeRef}
           src={src}
           title={title}
           style={{
@@ -49,7 +67,7 @@ export function ZeffyEmbed({ src, title, height = '450px', className }: ZeffyEmb
           style={{ position: 'absolute', inset: 0 }}
           className="flex items-center justify-center animate-pulse bg-green-deep/10 rounded-xl"
         >
-          <p className="text-text-mid font-serif">Loading signup form…</p>
+          <p className="text-text-mid font-serif">{loadingLabel}</p>
         </div>
       )}
     </div>
