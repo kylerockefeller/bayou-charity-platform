@@ -9,7 +9,7 @@ function hostnameOf(host: string | null | undefined): string {
   return host.split(',')[0].trim().split(':')[0].toLowerCase();
 }
 
-/** The public guide chat. The production workers.dev hostname is not this host. */
+/** Exact staging Worker host. The production workers.dev hostname is not this host. */
 export function isExactStagingHost(host: string | null | undefined): boolean {
   return hostnameOf(host) === STAGING_HOST;
 }
