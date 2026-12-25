@@ -339,6 +339,27 @@ export default function Donate() {
       {/* 3 — Main content: sticky form left, scrollable content right */}
       <div className="container mx-auto px-4 max-w-6xl pb-20">
 
+        <Link
+          href="/science-and-technology#myrtle-grove"
+          className="glass-card p-6 md:p-8 mt-2 mb-2 flex flex-col md:flex-row md:items-center gap-5 hover:border-amber transition-colors"
+        >
+          <div className="flex-1 min-w-0">
+            <p className="font-serif text-xs text-text-mid dark:text-cream/60 mb-1 uppercase tracking-widest">
+              Science and Technology
+            </p>
+            <h2 className="font-display text-2xl text-green-deep dark:text-gold mb-2">
+              Myrtle Grove Tide &amp; Weather Station
+            </h2>
+            <p className="font-serif text-sm text-text-dark dark:text-cream/80 leading-relaxed">
+              Stage 1 is raising $3,500 for live eyes, solar power, and a surveyed piling marker at
+              Camp Innisfree on Wilkinson Canal. See the two-stage plan, budget, and brochure.
+            </p>
+          </div>
+          <span className="inline-flex items-center justify-center font-serif font-semibold text-green-deep bg-amber rounded-full px-5 py-2.5 shrink-0">
+            View the project
+          </span>
+        </Link>
+
         <div className="grid grid-cols-1 md:grid-cols-[420px_1fr] gap-12 mt-8" style={{ alignItems: 'start' }}>
 
           {/* ── LEFT: Sticky donation form ── */}
