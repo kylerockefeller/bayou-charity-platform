@@ -12,7 +12,7 @@ test('the staging worker host is staging', () => {
   assert.equal(isStagingHostname('bayou-charity-web-staging.bayoucharity.workers.dev:443'), true);
 });
 
-test('the guide chat is only the exact staging host', () => {
+test('only the exact staging worker host matches isExactStagingHost', () => {
   assert.equal(isExactStagingHost('bayou-charity-web-staging.bayoucharity.workers.dev'), true);
   assert.equal(isExactStagingHost('bayou-charity-web-staging.bayoucharity.workers.dev:443'), true);
   assert.equal(isExactStagingHost('bayou-charity-web.bayoucharity.workers.dev'), false);

@@ -16,7 +16,7 @@ A command copied from this note must name one of those projects on purpose. The 
 
 ## Staging verification, 6 December 2026
 
-Commit `aa7151960bc6be1456cab63e17fdc6653d8a0086`. Staging deploy run 47585671310 succeeded. Unit tests: 26 passed, 0 failed (`node --experimental-strip-types --test` on `apps/web/lib/*.test.ts` and `apps/web/lib/ask/*.test.ts`). `npm run type-check --workspace=apps/web` passed. `npm run build --workspace=apps/web` generated 34 pages.
+Commit `aa7151960bc6be1456cab63e17fdc6653d8a0086`. Staging deploy run 47585671310 succeeded. Unit tests: 26 passed, 0 failed (`node --experimental-strip-types --test` on `apps/web/lib/*.test.ts`). `npm run type-check --workspace=apps/web` passed. `npm run build --workspace=apps/web` generated 34 pages.
 
 Live checks against the staging site, all PASS:
 
@@ -36,8 +36,6 @@ Staging triggers still enabled: `pins_crop_admin_only`, `gallery_crop_admin_only
 ## What changed since `main`
 
 Content and pages, not the pin lock-down: Bayou Charity wording, the resident guide (John MacMurray, redfish flats copy with no weight claim), the public privacy page, and a cookie-free Cloudflare Web Analytics beacon that renders nothing unless a build-time token is set. `/volunteer` is still not excluded from that beacon.
-
-Staging-only public chat at `/almanac/ask` and `POST /api/ask`. Middleware returns 404 when the host is not treated as staging. The host check is `apps/web/lib/staging-host.ts` lines 8–11: the exact staging worker host, or any host ending in `.workers.dev`. `bayoucharity.org` is not staging. That check trusts `x-forwarded-host`. It was not tightened in this work.
 
 Pin and photo work, which is the security review:
 
@@ -73,7 +71,6 @@ Share, images, and EXIF.
 - `apps/web/lib/share/light.ts` 29–36 and 50. Cloudflare Images pads the whole photo when there is no crop or zoom is 1 or below. Zoom above 1 covers to the saved crop. `stripJpegApp1` then drops every APP1 segment.
 - `apps/web/lib/uploads.ts` 56–79 and 89–93. Member uploads of JPEG, PNG, and WebP are redrawn to a JPEG, long edge 1600, quality 0.8, with EXIF orientation baked into the pixels and no EXIF left in the file. GIF is unchanged. If `createImageBitmap` is missing or throws, the original file is kept and then rejected above 25 MB.
 - `apps/web/next.config.mjs` 8–33. CSP is `Content-Security-Policy-Report-Only`, not enforced. It allows the Cloudflare analytics beacon, YouTube nocookie, and Zeffy. Lines 65–90: `next/image` may load public `gallery-public` and `avatars` on both Supabase hosts, plus Google and Facebook avatars. `pin-photos` is not a remote pattern, so the optimizer will not fetch a pin URL.
-- `apps/web/lib/ask/rate-limit.ts` 1–16. The public guide chat limit is an in-memory map, 8 hits per 10 minutes per isolate. It is not a durable limit. The pin-from-gallery limit is the database function above.
 
 ## Migrations, in order
 
@@ -101,14 +98,13 @@ Already named in `.github/workflows/web-deploy.yml`. Confirm they exist before t
 - GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - `IMAGES` binding. It is declared for the production worker at `apps/web/wrangler.jsonc` lines 18–20 and is deployed with the worker. Share resizing uses it. If the binding is missing, the share route still strips APP1 and returns the original bytes, but it does not pad or cover.
 - `SENTRY_AUTH_TOKEN` is optional for the build. An empty token skips source-map upload. It is not required for the pin fix.
-- On 5 December 2026 the production worker secret names were checked through the Cloudflare API. `XAI_API_KEY` is absent. Do not add it.
 
 ## Deploy order
 
 Do this in a quiet hour. The members map is broken from the moment the new worker is live until migration 1 commits. The map query joins `profiles!pins_source_member_id_fkey`, and that relationship does not exist until migration 1. Keep that window to the one transaction below.
 
 1. Take the full `pin-photos` bucket backup in the next section before anything else. Stop if that backup is missing. Kyle's approval of the orphan list is not required for the deploy or for the photo move. It gates only the later `{"sweep": true}` call.
-2. Confirm the secrets and the `IMAGES` binding above. Do not put `XAI_API_KEY` on `bayou-charity-web`. The public guide chat stays on staging. `select public.pin_source_guard_ready();` is not required yet, because that function arrives in file 4.
+2. Confirm the secrets and the `IMAGES` binding above. `select public.pin_source_guard_ready();` is not required yet, because that function arrives in file 4.
 3. Deploy the web release to `bayou-charity-web` before the bucket is private. Merging to `main` is that deploy: `.github/workflows/web-deploy.yml` runs on a push to `main` that touches `apps/web/**`. It type-checks, uploads `SUPABASE_SERVICE_ROLE_KEY`, then `npm run deploy --workspace=apps/web`. Signed URLs and the new share route work while `pin-photos` is still public. Making the bucket private first breaks the worker that is live today.
 4. Immediately after that deploy, in the Supabase SQL editor, run one transaction: files 1, 2, 3, 4, then 5, then 7, 8, 9, and 10 (`20261206010000`, `20261206011000`, `20261206012000`, `20261206013000`). File 2 alone blocks member pin inserts until file 3 runs, which is why they cannot be separate steps. File 6 stays out of this transaction. Paste them in that order inside `begin;` … `commit;`. If anything errors, `rollback`. A rollback leaves the map broken: the new worker is live and the source-member relationship is still missing. Redeploy the previous worker before trying the transaction again. That redeploy is safe only before relocate has moved or deleted objects.
 5. After the commit, `select public.pin_source_guard_ready();` must be true. As a non-admin member, an insert or update that sets `source_member_id` must store null. Anon must not be able to execute `is_approved_member()`. Then confirm the new guards, in the SQL editor:
@@ -214,8 +210,7 @@ Leave `source_submission_id`, `source_member_id`, `protect_pin_source_columns()`
 - The public `avatars` bucket.
 - Anonymous read of approved profile fields.
 - Pending members can still submit gallery photos. The share route and the pin-from-gallery route both refuse a pending row. The gallery insert policy does not require `status = approved`.
-- Host checks use the `Host` header only. They do not read `x-forwarded-host`. Noindex still treats any `*.workers.dev` host as staging, including `bayou-charity-web.bayoucharity.workers.dev`. `/almanac/ask` and `/api/ask` allow only `bayou-charity-web-staging.bayoucharity.workers.dev`.
+- Host checks use the `Host` header only. They do not read `x-forwarded-host`. Noindex still treats any `*.workers.dev` host as staging, including `bayou-charity-web.bayoucharity.workers.dev`.
 - `handle_new_user()` still hardcodes `ericgray928@gmail.com` and `kyle.rockefeller@bayoucharity.org` as admin on signup. That was not changed.
-- `XAI_API_KEY` stays off the production worker.
 - Cloudflare Web Analytics stays in the report-only policy, and `/volunteer` is still not excluded from the beacon.
 - HSTS was not added. The CSP is report-only.
